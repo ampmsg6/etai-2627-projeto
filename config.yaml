@@ -1,0 +1,14 @@
+# Caminhos relativos à pasta principal do projeto.
+data_dir: Project_data
+
+files:
+  train: train.csv
+  test: test.csv
+  clientes: clientes.csv
+  sample_submission: sample_submission.csv
+
+targets:
+  classification: repeat_purchase_90d
+  regression: spend_next_90d
+
+seed: 42
