@@ -1,1 +1,1 @@
-"""Reusable pipeline code: data, preprocessing, model, evaluation, results and inference."""
+"""Código reutilizável do projeto ETAI."""

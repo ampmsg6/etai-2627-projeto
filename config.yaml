@@ -1,84 +1,14 @@
-# Pipeline configuration: everything that can change without editing code lives here.
-# Paths are relative to the project root (the folder with this file).
+# Caminhos relativos à pasta principal do projeto.
+data_dir: Project_data
+
+files:
+  train: train.csv
+  test: test.csv
+  clientes: clientes.csv
+  sample_submission: sample_submission.csv
+
+targets:
+  classification: repeat_purchase_90d
+  regression: spend_next_90d
 
 seed: 42
-
-data:
-  dir: "data"
-  files:
-    train: "train.csv"
-    test: "test.csv"
-    clientes: "clientes.csv"
-    sample_submission: "sample_submission.csv"
-  id_column: "ID"
-  customer_column: "customer_id"
-  date_column: "purchase_date"
-  targets:
-    classification: "repeat_purchase_90d"
-    regression: "spend_next_90d"     # never a classification feature
-  categorical_columns: ["payment_type", "salesperson", "commercial_zone",
-                        "transport_method", "warehouse", "document_series"]
-  drop_columns: ["random_noise"]     # never model inputs (to be confirmed by feature selection)
-  # columns joined from clientes.csv on customer_id ([] = don't use the table)
-  clientes_columns: ["country_or_region", "commercial_region", "customer_since_year"]
-
-# cleaning rules found in the EDA (experiments/eda.py); applied by clean_dataset()
-diagnostics:
-  sentinel_values: [1000000000]      # placeholder amounts, not real values -> NaN
-  non_negative_columns:              # a negative value here is impossible -> NaN
-    - "Total a Pagar"
-    - "Total Bruto"
-    - "Total Liquido"
-    - "Custo"
-    - "days_since_previous_purchase"
-    - "prior_mean_purchase_value"
-    - "prior_mean_gap_days"
-    - "spend_365d"
-
-preprocessing:
-  numeric_imputer: "median"          # median | mean
-  add_missing_indicator: true        # a <col>_missing flag for every numeric column with gaps
-  scaler: "standard"                 # none | standard | robust | minmax
-  onehot_min_frequency: 10           # rarer categories are grouped into one
-
-# the most recent purchases of train.csv, kept aside to evaluate the final recipe (like test.csv)
-holdout:
-  fraction: 0.2                      # share of the latest dates
-  gap_days: 90
-
-# temporal cross-validation on the development set: train on the past, validate on the future.
-# A gap of 90 days, because every target looks 90 days ahead.
-cv:
-  n_splits: 5
-  gap_days: 90
-
-classification:
-  # reported for every run; the selection metric ranks the runs (confirm the Kaggle metric)
-  metrics: ["roc_auc", "average_precision", "accuracy", "balanced_accuracy", "precision", "recall", "f1"]
-  selection_metric: "roc_auc"
-  threshold: 0.5                     # probability above which we predict "will return"
-  model:
-    # dummy | logistic_regression | knn | decision_tree | random_forest | extra_trees |
-    # hist_gradient_boosting | xgboost | mlp
-    type: "logistic_regression"
-    params:
-      max_iter: 2000
-      class_weight: "balanced"
-
-regression:
-  # trained only on customers who returned and whose spend is known
-  metrics: ["rmse", "mae", "r2"]
-  selection_metric: "rmse"
-  log_target: true                   # fit on log1p(spend), predict back in EUR
-  model:
-    # dummy | ridge | knn | decision_tree | random_forest | extra_trees |
-    # hist_gradient_boosting | xgboost | mlp
-    type: "random_forest"
-    params:
-      n_estimators: 300
-      min_samples_leaf: 5
-      n_jobs: -1
-
-output:
-  models_dir: "models"               # classification.joblib, regression.joblib
-  results_dir: "results"             # run reports, runs_<task>.csv, predictions

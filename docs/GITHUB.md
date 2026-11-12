@@ -1,49 +1,39 @@
-# Working together on GitHub
+# Trabalhar em grupo no GitHub
 
-Repository: [ampmsg6/etai-2627-projeto](https://github.com/ampmsg6/etai-2627-projeto).
+Repositório: [ampmsg6/etai-2627-projeto](https://github.com/ampmsg6/etai-2627-projeto).
 
-The repository is private. The owner invites the other members in the repository settings, and each person accepts the invitation before cloning.
+O repositório é privado. O proprietário deve convidar os restantes membros nas definições do repositório; cada pessoa precisa de aceitar o convite antes de conseguir obter uma cópia.
 
-You need Git installed to use the commands below. GitHub Desktop can also clone, create branches, commit and publish.
+Para usar os comandos abaixo é necessário ter Git instalado. Também se pode usar o GitHub Desktop para clonar, criar ramos, guardar alterações e publicar.
 
-## First time
+## Primeira utilização — restantes membros
 
 ```bash
 git clone https://github.com/ampmsg6/etai-2627-projeto.git
 cd etai-2627-projeto
 ```
 
-Then follow the environment setup in the main README.
+Depois, colocar os quatro CSV em `Project_data/` e seguir a instalação no README principal. Os CSV e PDFs locais não são partilhados através do Git.
 
-## Getting the latest version (pull)
+## Para cada tarefa
 
-Run it inside the project folder. The terminal path must end in `etai-2627-projeto`.
-
-```bash
-git status            # should say "nothing to commit"; commit your changes first otherwise
-git switch main
-git pull --ff-only    # only updates when there is no conflict
-```
-
-## For each task
-
-Start from the latest version and create your own branch:
+Começar com a versão atual e criar um ramo próprio. Exemplo para exploração:
 
 ```bash
 git switch main
 git pull --ff-only
-git switch -c work/eda
+git switch -c trabalho/exploracao
 ```
 
-After making and checking your changes:
+Depois de fazer e verificar as alterações:
 
 ```bash
 git add .
 git status
-git commit -m "Explore missing values"
-git push -u origin work/eda
+git commit -m "Explorar ausencias nos dados"
+git push -u origin trabalho/exploracao
 ```
 
-Before committing, check in `git status` which files will be shared. Open a Pull Request on GitHub so another group member reviews it before it is merged into `main`. Use a different branch name for each task, and avoid two people editing the same file at the same time.
+Antes do commit, verificar em `git status` quais os ficheiros que serão partilhados. Abrir um Pull Request no GitHub para outra pessoa do grupo ler antes de juntar à `main`. Cada tarefa deve ter um nome de ramo diferente. Evitar que duas pessoas alterem o mesmo notebook ao mesmo tempo.
 
-Reference: [GitHub guide to adding local code](https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github).
+Referência: [guia oficial do GitHub para publicar código local](https://docs.github.com/en/migrations/importing-source-code/using-the-command-line-to-import-source-code/adding-locally-hosted-code-to-github).
