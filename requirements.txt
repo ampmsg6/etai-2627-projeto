@@ -1,4 +1,3 @@
-# Base para exploração e primeiros modelos. Adicionar bibliotecas quando forem usadas.
 pandas>=2.2,<4
 matplotlib>=3.8,<4
 scikit-learn>=1.5,<2

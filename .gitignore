@@ -1,4 +1,3 @@
-# Ambiente e ficheiros temporários de Python/Jupyter
 .venv/
 venv/
 __pycache__/
@@ -6,21 +5,19 @@ __pycache__/
 .ipynb_checkpoints/
 .pytest_cache/
 
-# Dados originais: cada membro obtém os CSV da unidade curricular
-/Project_data/*.csv
 
-# PDFs locais do enunciado e da lista de estudantes
+
 /*.pdf
 /docs/*.pdf
 
-# Artefactos gerados
+
 /models/*
 !/models/.gitkeep
 /results/*
 !/results/.gitkeep
 *.zip
 
-# Configuração pessoal
+
 .env
 .env.*
 .DS_Store
