@@ -1,5 +1,4 @@
-# Caminhos relativos à pasta principal do projeto.
-data_dir: Project_data
+data_dir: data
 
 files:
   train: train.csv

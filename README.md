@@ -24,19 +24,12 @@ python3.12 -m venv .venv
 
 The original files are in `data/` and are never modified. File names and paths are set in `config.yaml`.
 
-To check that the data is complete:
-
-```powershell
-.\.venv\Scripts\python.exe -m src.check_data    # Windows
-./.venv/bin/python -m src.check_data            # macOS
-```
 
 ## Project structure
 
 ```text
 etai-2627-projeto/
 ├── data/             original CSV files
-├── notebooks/        exploration
 ├── src/              pipeline code
 ├── models/           saved models (not tracked)
 ├── results/          predictions and reports (not tracked)
