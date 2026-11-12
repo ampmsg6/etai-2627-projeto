@@ -1,48 +1,45 @@
-# ETAI 2026/27 — Previsão de compras
+# Purchase prediction (ETAI 2026/27)
 
-Projeto de grupo da NOVA IMS para responder a duas perguntas sobre uma compra:
+This NOVA IMS group project uses purchase data to predict whether a customer will buy again within 90 days and how much they will spend on subsequent purchases in that period.
 
-1. O cliente volta a comprar nos próximos 90 dias?
-2. Quanto gastará nas compras seguintes durante esses 90 dias?
+The starter code loads and checks the data. The group will write the cleaning rules, train the models and build the interface.
 
-Esta é a base inicial do projeto. Já permite carregar e verificar os dados e começar a exploração. A limpeza, os modelos e a interface serão desenvolvidos pelo grupo.
+## Getting started
 
-## Por onde começar
+1. Set up the Python environment with the commands below.
+2. Run the data check.
+3. Open `notebooks/01_exploracao_inicial.ipynb` to explore the data.
+4. Agree on who will take each task. [Group plan](PLANO.md)
 
-1. Preparar o ambiente seguindo os passos abaixo.
-2. Executar a verificação dos dados.
-3. Abrir `notebooks/01_exploracao_inicial.ipynb`.
-4. Combinar a divisão de tarefas em [PLANO.md](PLANO.md).
+We will submit to Kaggle once we have a classifier and a way to evaluate it. Check the competition deadline. The submission counts towards the grade.
 
-O Kaggle fica para a fase em que já tivermos um classificador e uma forma de avaliar os resultados. Confirmar entretanto a data de fecho da competição; a submissão é necessária para a respetiva componente da nota.
-
-## Estrutura
+## Project files
 
 ```text
 projecto/
-├── Project_data/                 # CSV originais, mantidos localmente
+├── Project_data/                 # Original CSV files, kept locally
 ├── notebooks/
 │   └── 01_exploracao_inicial.ipynb
 ├── src/
-│   ├── data.py                   # Leitura da configuração e dos CSV
-│   └── check_data.py             # Verificação inicial por terminal
-├── models/                       # Modelos guardados, numa fase posterior
-├── results/                      # Resultados e previsões gerados
+│   ├── data.py                   # Reads the configuration and CSV files
+│   └── check_data.py             # Checks the data from the terminal
+├── models/                       # For saved models
+├── results/                      # Generated results and predictions
 ├── docs/
-│   └── GITHUB.md                 # Publicação e colaboração
-├── config.yaml                   # Caminhos, nomes dos alvos e seed
-├── requirements.txt             # Bibliotecas necessárias
-├── PLANO.md                      # Tarefas do grupo
+│   └── GITHUB.md                 # GitHub collaboration guide
+├── config.yaml                   # File paths, target names and seed
+├── requirements.txt             # Python dependencies
+├── PLANO.md                      # Group tasks
 └── README.md
 ```
 
-Os PDFs do enunciado podem continuar na raiz da pasta. Os CSV, PDFs locais, modelos e resultados gerados estão excluídos do Git. Quem clonar o repositório deve obter os quatro CSV da unidade curricular e colocá-los em `Project_data/`.
+Git ignores the CSV files, local PDFs, saved models and generated results. The assignment PDFs can stay in the project root. After cloning the repository, get the four CSV files from the course and put them in `Project_data/`.
 
-## Preparar o ambiente
+## Python setup
 
-É necessário ter Python instalado; recomendamos Python 3.12. Os comandos seguintes devem ser executados na pasta principal do projeto.
+We recommend Python 3.12. Run the commands from the project root.
 
-### Windows — PowerShell
+### Windows (PowerShell)
 
 ```powershell
 py -3.12 -m venv .venv
@@ -51,7 +48,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m jupyterlab
 ```
 
-### Mac — Terminal
+### Mac (Terminal)
 
 ```bash
 python3.12 -m venv .venv
@@ -60,27 +57,29 @@ python3.12 -m venv .venv
 ./.venv/bin/python -m jupyterlab
 ```
 
-Se o comando de criação do ambiente não existir, instalar Python 3.12 a partir de [python.org](https://www.python.org/downloads/). Não é necessário ativar o ambiente: os comandos usam diretamente o Python da pasta `.venv`.
+If the command to create the environment is unavailable, install Python 3.12. [Python downloads](https://www.python.org/downloads/)
 
-Depois de abrir o JupyterLab, escolher o notebook de exploração. Se for usado VS Code, selecionar também o interpretador de `.venv` para o notebook.
+The commands call the Python interpreter in `.venv` directly, so activating the environment is optional.
 
-## O que a verificação faz
+Open the exploration notebook in JupyterLab. If you use VS Code, select the interpreter in `.venv` as the notebook kernel.
 
-O comando `python -m src.check_data`, executado com o Python do ambiente, confirma a presença dos quatro CSV, mostra as suas dimensões, verifica identificadores e a correspondência da submissão com o teste. Também assinala linhas sem atributos e alvos de regressão ausentes em compras com retorno.
+## Data check
 
-O comando lê os dados sem os modificar. Não treina modelos nem gera uma submissão Kaggle.
+Run `python -m src.check_data` with the environment's Python interpreter. It confirms that the four CSV files are present and reports how many rows and columns they contain. It checks the identifiers, including whether the sample submission lists the test IDs in the same order. It also flags rows with no purchase attributes and positive cases with a missing future spending amount.
 
-## Regras simples para o grupo
+The check opens the CSV files for reading only.
 
-- Manter os CSV originais intactos. As decisões de limpeza devem ficar em código.
-- Usar caminhos relativos a partir da configuração; evitar caminhos pessoais como `C:\Users\...`.
-- Combinar quem altera cada notebook para evitar conflitos.
-- Guardar código reutilizável em `src/` e exploração em `notebooks/`.
-- Antes de partilhar um notebook, reiniciar o kernel e executar todas as células por ordem; limpar os outputs guardados para reduzir conflitos e não publicar dados.
-- Explicar as decisões tomadas, sobretudo exclusões de dados e escolha dos modelos.
+## Working together
 
-## O que faremos depois
+- Keep the original CSV files and write the cleaning rules in code.
+- Set relative paths in the configuration. A path such as `C:\Users\...` depends on the computer.
+- Agree on who will edit each notebook to avoid conflicts.
+- Put reusable code in `src/` and keep exploratory work in `notebooks/`.
+- Before sharing a notebook, restart the kernel and run all cells in order. Clear the saved outputs to reduce conflicts and keep the data local.
+- Record the reasons for your decisions, especially when you exclude data or choose a model.
 
-A sequência está em [PLANO.md](PLANO.md): limpeza e validação temporal, classificação, regressão, explicabilidade e interface. No fim, as duas tarefas terão comandos próprios de treino e previsão.
+## Next steps
 
-Repositório do grupo: [ampmsg6/etai-2627-projeto](https://github.com/ampmsg6/etai-2627-projeto). Para obter uma cópia e trabalhar em conjunto, seguir [docs/GITHUB.md](docs/GITHUB.md).
+Clean the data and set up temporal validation before working on classification and regression. Once the models are ready, explain their predictions and build the interface. Each task will have its own commands for training and prediction. [Group plan](PLANO.md)
+
+The GitHub guide explains how to clone the group repository and contribute changes. [GitHub guide](docs/GITHUB.md) · [Group repository](https://github.com/ampmsg6/etai-2627-projeto)
