@@ -43,5 +43,5 @@ Group 22
 
 - António Gonçalves (20260536)
 - Inês Calado (20260537)
-- Inês Cruz (student number)
+- Inês Cruz (20260676)
 - Mariana Sobral (20260489)
