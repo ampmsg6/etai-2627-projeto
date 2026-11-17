@@ -24,6 +24,15 @@ python3.12 -m venv .venv
 
 The original files are in `data/` and are never modified. File names and paths are set in `config.yaml`.
 
+## Exploratory data analysis
+
+```powershell
+.\.venv\Scripts\python.exe eda.py    # Windows
+./.venv/bin/python eda.py            # macOS
+```
+
+It writes a report (`eda_report.txt`) and figures to `results/eda/`. The checks are in `src/data_diagnostics.py` and the EDA settings are in the `eda` section of `config.yaml`. The EDA only diagnoses the data; it does not clean it.
+
 
 ## Project structure
 
@@ -31,9 +40,12 @@ The original files are in `data/` and are never modified. File names and paths a
 etai-2627-projeto/
 ├── data/             original CSV files
 ├── src/              pipeline code
+│   ├── data.py               loads the CSV files
+│   └── data_diagnostics.py   EDA checks (missing values, duplicates, invalid values, ...)
 ├── models/           saved models (not tracked)
 ├── results/          predictions and reports (not tracked)
-├── config.yaml       paths, targets and seed
+├── eda.py            exploratory data analysis
+├── config.yaml       paths, targets, seed and EDA settings
 └── requirements.txt
 ```
 
