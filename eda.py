@@ -1,16 +1,9 @@
 """
-Exploratory data analysis. Run from the project root:
+Exploratory data analysis. Run with: python eda.py
 
-    python eda.py
-
-Reads the original CSV files (never modifies them) and writes to results/eda/:
-    eda_report.txt   every table below, section by section
-    *.png            the figures
-
-Sections: overview -> missing values (and their mechanism) -> duplicates -> invalid values ->
-consistency between columns -> multicollinearity -> categorical columns (and their spelling)
--> time -> targets -> random_noise -> clientes.csv
+Writes eda_report.txt and the figures to results/eda/. The data is not changed.
 """
+
 import matplotlib
 
 matplotlib.use("Agg")   # save the figures without opening windows
@@ -36,7 +29,7 @@ from src.data_diagnostics import (
 
 
 def section(title: str, content) -> str:
-    """One report section: a title and a table (or a value)."""
+    """Title and table for one section of the report."""
     text = content.to_string() if hasattr(content, "to_string") else str(content)
     return f"\n{'=' * 70}\n{title}\n{'=' * 70}\n{text}\n"
 
@@ -74,7 +67,7 @@ def main():
     report += section("Missing history: first purchases vs the rest", first_purchase_history(train[~empty]))
     report += section("Missing values (test)", missing_values(test))
 
-    # is being missing random (MCAR) or tied to something observed (MAR/MNAR)? -- class technique 1
+    # MCAR vs MAR/MNAR
     rows = train[~empty].copy()
     rows["purchase_year"] = rows[date].dt.year
     rows["is_first_purchase"] = rows["prior_purchase_count"] == 0
@@ -88,9 +81,10 @@ def main():
                                             [p for p in predictors if p != "is_first_purchase"]))
 
     # 3. duplicates
-    report += section("3. Duplicates (train)", pd.Series(duplicate_rows(train, id_col, [customer, date])))
-
-    # 4. invalid values, caught by domain rules -- class technique 2
+    report += section("3. Duplicates (train, without the empty rows)",
+                      pd.Series(duplicate_rows(train[~empty], id_col, [customer, date])))
+    
+    # 4. invalid values
     rules = eda["validity_rules"]
     report += section("4. Domain rule violations (train)", domain_rule_report(train, rules))
     report += section("Domain rule violations (test)", domain_rule_report(test, rules))
@@ -99,8 +93,7 @@ def main():
     report += section("5. Consistency rules between columns (train)", consistency_violations(train).sum())
     report += section("Consistency rules between columns (test)", consistency_violations(test).sum())
 
-    # 6. multicollinearity: columns carrying the same information -- class technique 3
-    # (on rows that break no rule, so impossible values don't distort the correlations)
+    # 6. multicollinearity, only on rows without invalid values
     numeric_attributes = [c for c in train.select_dtypes("number").columns if c not in not_attributes]
     breaks_a_rule = (domain_rule_violations(train, rules).any(axis=1)
                      | consistency_violations(train).any(axis=1))
@@ -135,7 +128,7 @@ def main():
     })
     report += section("Purchases, repeat rate and spend per year (train)", yearly.round(2))
 
-    # how often the same customer appears in train (decides whether to split by customer)
+    # purchases per customer
     per_customer = train[~empty].groupby(customer).size()
     bins = pd.cut(per_customer, [0, 1, 5, 10, 20, 50, np.inf], labels=["1", "2-5", "6-10", "11-20", "21-50", "50+"])
     report += section("Purchases per customer (train)", pd.Series({
@@ -149,7 +142,6 @@ def main():
 
     # 9. targets
     report += section(f"9. Classification target: {clf}", train[clf].value_counts(normalize=True).round(3))
-    # every combination of the two targets: did the customer return, and is the spend known?
     agreement = pd.crosstab(train[clf], train[reg].notna().map({True: "spend known", False: "spend missing"}))
     report += section(f"Targets agree with each other? ({clf} vs {reg})", agreement)
     spend = train[reg].dropna()

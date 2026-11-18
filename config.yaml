@@ -12,7 +12,7 @@ targets:
 
 seed: 42
 
-# exploratory data analysis (python eda.py) -- diagnosis only, nothing is cleaned here
+# EDA settings (python eda.py)
 eda:
   output_dir: results/eda
   id_column: ID
@@ -20,10 +20,10 @@ eda:
   date_column: purchase_date
   categorical_columns: [payment_type, salesperson, commercial_zone,
                         transport_method, warehouse, document_series]
-  # domain rules, one per column: [min, max] (null = no limit). Rules between columns
-  # (e.g. prior_min <= prior_mean <= prior_max) are in consistency_rules(), src/data_diagnostics.py
+  # [min, max] per column, null = no limit
+  # rules between columns are in consistency_violations(), src/data_diagnostics.py
   validity_rules:
-    # current purchase: amounts can't be negative, and a purchase has at least one line and one invoice
+    # current purchase
     Total a Pagar: [0, null]
     Total Bruto: [0, null]
     Total Liquido: [0, null]
@@ -34,12 +34,12 @@ eda:
     Custo: [0, null]
     N_ Detalhes: [1, null]
     invoice_count_current_purchase: [1, null]
-    # history: days, counts and amounts can't be negative
+    # history
     days_since_previous_purchase: [0, null]
     customer_tenure_days: [0, null]
     prior_purchase_count: [0, null]
     prior_total_spend: [0, null]
-    prior_mean_purchase_value: [0, null]
+    prior_mean_purchase_value: [0, 1000000]
     prior_std_purchase_value: [0, null]
     prior_min_purchase_value: [0, null]
     prior_max_purchase_value: [0, null]
@@ -52,11 +52,10 @@ eda:
     spend_30d: [0, null]
     spend_90d: [0, null]
     spend_180d: [0, null]
-    spend_365d: [0, null]
-  rare_category_count: 10          # categories with fewer rows than this are flagged as rare
-  # text that stands for "missing" but is not NaN
+    spend_365d: [0, 1000000]
+  rare_category_count: 10  # rare category threshold
+  # text used for missing values
   placeholder_tokens: ["?", "-", "n/a", "na", "none", "null", "nan", "unknown", ""]
-  # observed columns used to test whether missing values follow a pattern (MCAR vs MAR/MNAR);
-  # purchase_year and is_first_purchase are derived in eda.py
+  # predictors for the MCAR/MAR test (purchase_year and is_first_purchase are created in eda.py)
   missingness_predictors: [payment_type, salesperson, commercial_zone, transport_method, warehouse,
                            document_series, purchase_year, is_first_purchase]

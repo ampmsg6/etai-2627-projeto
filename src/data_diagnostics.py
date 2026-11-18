@@ -9,20 +9,20 @@ from sklearn.linear_model import LinearRegression
 
 
 def missing_values(df: pd.DataFrame) -> pd.DataFrame:
-    """Missing count and percentage per column, only for columns with gaps."""
+    """Missing values per column"""
     counts = df.isna().sum()
     table = pd.DataFrame({"missing": counts, "percent": 100 * counts / len(df)})
     return table[table["missing"] > 0].sort_values("missing", ascending=False)
 
 
 def empty_rows(df: pd.DataFrame, non_attribute_columns: list) -> pd.Series:
-    """True for rows where every purchase attribute is missing."""
+    """Rows with all attributes missing"""
     attributes = df.drop(columns=[c for c in non_attribute_columns if c in df.columns])
     return attributes.isna().all(axis=1)
 
 
 def duplicate_rows(df: pd.DataFrame, id_column: str, key_columns: list) -> dict:
-    """Exact duplicates (ignoring the row ID) and repeated purchase occasions (same key)."""
+    """Duplicate rows and repeated keys"""
     return {
         "exact duplicate rows (ignoring ID)": int(df.drop(columns=id_column).duplicated().sum()),
         f"repeated {' + '.join(key_columns)}": int(df.dropna(subset=key_columns).duplicated(subset=key_columns).sum()),
@@ -30,7 +30,7 @@ def duplicate_rows(df: pd.DataFrame, id_column: str, key_columns: list) -> dict:
 
 
 def domain_rule_violations(df: pd.DataFrame, validity_rules: dict) -> pd.DataFrame:
-    """True where a value breaks its column's rule (min <= value <= max). Missing values never break it."""
+    """Values outside the valid range for each column. One True/False column per rule: True where the row breaks it."""
     broken = pd.DataFrame(False, index=df.index, columns=[c for c in validity_rules if c in df.columns])
     for col in broken.columns:
         low, high = validity_rules[col]
@@ -42,7 +42,7 @@ def domain_rule_violations(df: pd.DataFrame, validity_rules: dict) -> pd.DataFra
 
 
 def domain_rule_report(df: pd.DataFrame, validity_rules: dict) -> pd.DataFrame:
-    """One row per rule: the rule and how many values break it."""
+    """Number of violations per rule"""
     broken = domain_rule_violations(df, validity_rules)
     rows = []
     for col in broken.columns:
@@ -54,11 +54,8 @@ def domain_rule_report(df: pd.DataFrame, validity_rules: dict) -> pd.DataFrame:
 
 
 def consistency_violations(df: pd.DataFrame) -> pd.DataFrame:
-    """
-    Rules that must hold between columns. One True/False column per rule: True where the row
-    breaks it. A comparison with a missing value is False, so missing values never break a rule.
-    """
-    tol = 0.05   # small rounding differences in the amounts are not errors
+    """Rules between columns. True where the row breaks the rule."""
+    tol = 0.05  # rounding
     total = df["Total a Pagar"]
     net = df["Total Liquido"]
     gross = df["Total Bruto"]
@@ -69,12 +66,14 @@ def consistency_violations(df: pd.DataFrame) -> pd.DataFrame:
         "Total a Pagar != Total Liquido + Total Imp_": (total - net - df["Total Imp_"]).abs() > tol,
         "Total Liquido != Total Bruto - discounts": (net - gross + discounts).abs() > tol,
         "Custo > Total Liquido (sold at a loss)": df["Custo"] > net,
+        "prior_mean != prior_total_spend / prior_purchase_count":
+            (mean - df["prior_total_spend"] / df["prior_purchase_count"]).abs() > tol,
         "prior_mean < prior_min": mean < df["prior_min_purchase_value"] - tol,
         "prior_mean > prior_max": mean > df["prior_max_purchase_value"] + tol,
         "spend_365d > prior_total_spend": df["spend_365d"] > df["prior_total_spend"] + tol,
         "days_since_previous_purchase > customer_tenure_days":
             df["days_since_previous_purchase"] > df["customer_tenure_days"],
-        # a longer window can never have fewer purchases or less spend
+        # a longer window can't have fewer purchases or less spend
         "purchase_count_30d > purchase_count_90d": df["purchase_count_30d"] > df["purchase_count_90d"],
         "purchase_count_90d > purchase_count_180d": df["purchase_count_90d"] > df["purchase_count_180d"],
         "purchase_count_180d > purchase_count_365d": df["purchase_count_180d"] > df["purchase_count_365d"],
@@ -87,8 +86,7 @@ def consistency_violations(df: pd.DataFrame) -> pd.DataFrame:
 
 def first_purchase_history(df: pd.DataFrame) -> pd.DataFrame:
     """
-    For first purchases (prior_purchase_count == 0), the share of each history column that is
-    missing. Missing history there is expected (there is no past), not a recording error.
+    Missing history in first purchases vs. other purchases
     """
     first = df[df["prior_purchase_count"] == 0]
     history = [c for c in df.columns if c.startswith("prior_") or c.startswith("days_since")]
@@ -99,7 +97,7 @@ def first_purchase_history(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def categorical_summary(train: pd.DataFrame, test: pd.DataFrame, columns: list, rare_count: int) -> pd.DataFrame:
-    """Categories per column, how many are rare, and test rows whose category never appears in train."""
+    """Number of categories, rare categories and categories only in test."""
     rows = {}
     for col in columns:
         counts = train[col].value_counts()
@@ -113,7 +111,7 @@ def categorical_summary(train: pd.DataFrame, test: pd.DataFrame, columns: list, 
 
 
 def cramers_v(table: pd.DataFrame) -> float:
-    """Bias-corrected Cramer's V: strength of association in a contingency table (0 = none, 1 = perfect)."""
+    """Cramer's V with bias correction."""
     chi2 = chi2_contingency(table)[0]
     n = table.to_numpy().sum()
     r, k = table.shape
@@ -124,7 +122,7 @@ def cramers_v(table: pd.DataFrame) -> float:
 
 
 def missingness_verdict(max_v: float) -> str:
-    """The same thresholds as the class EDA notebook."""
+    """Thresholds from the class notebook."""
     if max_v >= 0.2:
         return "MAR / MNAR (pattern found)"
     if max_v >= 0.1:
@@ -133,11 +131,7 @@ def missingness_verdict(max_v: float) -> str:
 
 
 def missingness_mechanism(df: pd.DataFrame, columns: list, predictors: list) -> pd.DataFrame:
-    """
-    For each column with gaps, tests whether being missing is associated with any observed
-    categorical predictor (chi-square + Cramer's V). One row per column: the strongest
-    predictor, its Cramer's V and p-value, and the verdict.
-    """
+    """Chi-square and Cramer's V between missingness and each predictor (MCAR vs MAR/MNAR)."""
     rows = []
     for col in columns:
         missing = df[col].isna()
@@ -161,11 +155,7 @@ def missingness_mechanism(df: pd.DataFrame, columns: list, predictors: list) -> 
 
 
 def variance_inflation(df: pd.DataFrame, columns: list) -> pd.Series:
-    """
-    VIF of each column: 1 / (1 - R^2) of a linear regression of that column on all the others
-    (complete rows only). Above 5-10 = strong multicollinearity; infinite = an exact linear
-    combination of other columns. Computed with scikit-learn (statsmodels is not allowed).
-    """
+    """VIF = 1 / (1 - R^2), complete rows only."""
     data = df[columns].dropna()
     vif = {}
     for col in columns:
@@ -176,10 +166,7 @@ def variance_inflation(df: pd.DataFrame, columns: list) -> pd.Series:
 
 
 def category_variants(df: pd.DataFrame, columns: list, placeholder_tokens: list) -> pd.DataFrame:
-    """
-    Category hygiene: categories that are the same once spaces and case are normalised
-    (spelling variants), and placeholder tokens ("?", "n/a", ...) hiding as categories.
-    """
+    """Spelling variants and placeholder values ("?", "n/a", ...) in categorical columns."""
     tokens = {t.lower() for t in placeholder_tokens}
     rows = {}
     for col in columns:
@@ -197,6 +184,6 @@ def category_variants(df: pd.DataFrame, columns: list, placeholder_tokens: list)
 
 
 def target_correlations(df: pd.DataFrame, target: str, exclude: list) -> pd.Series:
-    """Spearman correlation of every numeric column with the target (robust to skew and outliers)."""
+    """Spearman correlation of each numeric column with the target."""
     numeric = df.select_dtypes("number").drop(columns=[c for c in exclude if c in df.columns])
     return numeric.corrwith(df[target], method="spearman").dropna().sort_values()
