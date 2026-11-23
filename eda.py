@@ -14,6 +14,7 @@ import pandas as pd
 from src.data import PROJECT_ROOT, load_config, load_data
 from src.data_diagnostics import (
     categorical_summary,
+    category_shift, #adicionei
     category_variants,
     consistency_violations,
     domain_rule_report,
@@ -23,6 +24,7 @@ from src.data_diagnostics import (
     first_purchase_history,
     missing_values,
     missingness_mechanism,
+    outlier_summary, #adicionei
     target_correlations,
     variance_inflation,
 )
@@ -85,13 +87,22 @@ def main():
                       pd.Series(duplicate_rows(train[~empty], id_col, [customer, date])))
     
     # 4. invalid values
-    rules = eda["validity_rules"]
+    rules = config["cleaning"]["validity_rules"]
     report += section("4. Domain rule violations (train)", domain_rule_report(train, rules))
     report += section("Domain rule violations (test)", domain_rule_report(test, rules))
 
     # 5. consistency between columns
     report += section("5. Consistency rules between columns (train)", consistency_violations(train).sum())
     report += section("Consistency rules between columns (test)", consistency_violations(test).sum())
+
+    #------------------------
+    loss = consistency_violations(train)["Custo > Total Liquido (sold at a loss)"]
+    report += section("Rows sold at a loss: repeat rate vs the other rows (train)", pd.Series({
+        "rows sold at a loss": int(loss.sum()),
+        "repeat rate, sold at a loss": train.loc[loss, clf].mean(),
+        "repeat rate, other rows": train.loc[~loss & ~empty, clf].mean(),
+    }).round(3))
+    #------------------------
 
     # 6. multicollinearity, only on rows without invalid values
     numeric_attributes = [c for c in train.select_dtypes("number").columns if c not in not_attributes]
@@ -105,10 +116,17 @@ def main():
                       pairs[pairs["pearson"].abs() >= 0.9].sort_values("pearson", ascending=False).round(3))
     report += section("Variance inflation factor (VIF > 10 = strong multicollinearity, inf = exact combination)",
                       variance_inflation(valid, numeric_attributes).round(1))
+    #-----------------------------
+    report += section("Outliers (train, rows breaking no rule)", outlier_summary(valid, numeric_attributes))
+    #-----------------------------
 
     # 7. categorical columns
     report += section("7. Categorical columns", categorical_summary(
         train, test, eda["categorical_columns"], eda["rare_category_count"]))
+    #--------------------------------
+    report += section("Train vs test: categories not seen in train", category_shift(
+        train, test, eda["categorical_columns"]))
+    #--------------------------------
     report += section("Category spelling and placeholders (train + test)", category_variants(
         pd.concat([train, test]), eda["categorical_columns"], eda["placeholder_tokens"]))
     clientes_text = [c for c in clientes.columns if not pd.api.types.is_numeric_dtype(clientes[c])]

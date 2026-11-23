@@ -12,14 +12,8 @@ targets:
 
 seed: 42
 
-# EDA settings (python eda.py)
-eda:
-  output_dir: results/eda
-  id_column: ID
-  customer_column: customer_id
-  date_column: purchase_date
-  categorical_columns: [payment_type, salesperson, commercial_zone,
-                        transport_method, warehouse, document_series]
+cleaning:
+  drop_columns: [random_noise]  # Spearman ~0 with both targets
   # [min, max] per column, null = no limit
   # rules between columns are in consistency_violations(), src/data_diagnostics.py
   validity_rules:
@@ -53,6 +47,64 @@ eda:
     spend_90d: [0, null]
     spend_180d: [0, null]
     spend_365d: [0, 1000000]
+#----------------------------------------
+  # spend_next_90d is the total paid in the customer's later purchases within 90 days.
+  # Where repeat_purchase_90d = 1 and the spend is missing, it is rebuilt from the other training rows.
+  rebuild_spend:
+    amount_column: Total a Pagar
+    window_days: 90
+
+# cleaned data saved by prepare_data.py
+processed:
+  dir: data/processed
+  train: train_clean.csv
+  test: test_clean.csv
+
+# validation by time: test.csv is after the end of train.csv, so we train on the past and validate on the future
+validation:
+  holdout_months: 12   # one split: validate on the last 12 months
+  n_splits: 4          # cross-validation: 4 blocks, each trained on everything before it
+  block_months: 6
+  gap_days: 90         # a row's target looks 90 days ahead, so these days before a block are left out of training
+#-----------------------------------------
+
+# customer columns joined from clientes.csv
+clients:
+  columns: [country_or_region, commercial_region, island, municipality, customer_since_year]
+
+preprocessing:
+  # kept out of X: identifiers, and the date, which is only used to split by time
+  # commercial_zone: 21% of test rows are in zones that train never saw (zones 1 and 5)
+  not_features: [ID, customer_id, purchase_date, commercial_zone] #adicionei commercial_zone
+  categorical_features: [payment_type, salesperson, transport_method, warehouse,
+                         document_series, country_or_region, commercial_region, island, municipality] #removi commercial_zone
+  # missing even for customers with a history, and tied to the year (Cramer's V 0.25-0.36);
+  # the gaps on first purchases are already covered by is_first_purchase
+  mnar_indicator_sources: [prior_std_gap_days, prior_mean_gap_days, prior_std_purchase_value]
+  scaler: robust          # none | standard | minmax | robust
+  encoder: onehot         # onehot | ordinal | target
+  rare_category_count: 10 # onehot: categories with fewer rows are grouped
+  outliers:
+    method: none          # none | clip
+    lower: 0.01
+    upper: 0.99
+  random_state: 42        # target encoder folds and model-based imputers
+  imputation:
+    numeric_strategy: median        # median | mean | knn | iterative | random_forest
+    categorical_strategy: constant    # constant | most_frequent
+    categorical_fill_value: missing   # used when categorical_strategy is constant
+    n_neighbors: 5        # knn
+    max_iter: 10          # iterative, random_forest
+    n_estimators: 50      # random_forest
+
+# EDA settings (python eda.py)
+eda:
+  output_dir: results/eda
+  id_column: ID
+  customer_column: customer_id
+  date_column: purchase_date
+  categorical_columns: [payment_type, salesperson, commercial_zone,
+                        transport_method, warehouse, document_series]
   rare_category_count: 10  # rare category threshold
   # text used for missing values
   placeholder_tokens: ["?", "-", "n/a", "na", "none", "null", "nan", "unknown", ""]

@@ -187,3 +187,34 @@ def target_correlations(df: pd.DataFrame, target: str, exclude: list) -> pd.Seri
     """Spearman correlation of each numeric column with the target."""
     numeric = df.select_dtypes("number").drop(columns=[c for c in exclude if c in df.columns])
     return numeric.corrwith(df[target], method="spearman").dropna().sort_values()
+
+#------------------------------------
+def category_shift(train: pd.DataFrame, test: pd.DataFrame, columns: list) -> pd.DataFrame:
+    """How different the categories of test are from train."""
+    rows = {}
+    for col in columns:
+        seen = set(train[col].dropna().unique())
+        test_values = test[col].dropna()
+        rows[col] = {
+            "test rows in categories not in train (%)": round(100 * (~test_values.isin(seen)).mean(), 1),
+            "largest category, train (%)": round(100 * train[col].value_counts(normalize=True).iloc[0], 1),
+            "largest category, test (%)": round(100 * test_values.value_counts(normalize=True).iloc[0], 1),
+        }
+    return pd.DataFrame(rows).T
+
+
+def outlier_summary(df: pd.DataFrame, columns: list, fence: float = 3.0) -> pd.DataFrame:
+    """Values beyond Q3 + fence * IQR (or below Q1 - fence * IQR), and how far the maximum is from the 99th percentile."""
+    rows = {}
+    for col in columns:
+        values = df[col].dropna()
+        q1, q3, p99 = values.quantile(0.25), values.quantile(0.75), values.quantile(0.99)
+        iqr = q3 - q1
+        beyond = int(((values < q1 - fence * iqr) | (values > q3 + fence * iqr)).sum()) if iqr > 0 else np.nan
+        rows[col] = {
+            f"beyond {fence:g} IQR": beyond,
+            "p99": p99,
+            "max": values.max(),
+            "max / p99": values.max() / p99 if p99 > 0 else np.nan,
+        }
+    return pd.DataFrame(rows).T.sort_values("max / p99", ascending=False).round(1)

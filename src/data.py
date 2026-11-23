@@ -22,3 +22,17 @@ def load_data() -> dict[str, pd.DataFrame]:
         raise FileNotFoundError(f"Missing files in {data_dir}: {', '.join(missing)}")
 
     return {name: pd.read_csv(path) for name, path in paths.items()}
+
+#---------------------------------
+def load_processed() -> dict[str, pd.DataFrame]:
+    """Cleaned train and test, saved by prepare_data.py."""
+    config = load_config()
+    folder = PROJECT_ROOT / config["processed"]["dir"]
+    paths = {"train": folder / config["processed"]["train"], "test": folder / config["processed"]["test"]}
+
+    missing = [path.name for path in paths.values() if not path.is_file()]
+    if missing:
+        raise FileNotFoundError(f"Missing {', '.join(missing)} in {folder}. Run: python prepare_data.py")
+
+    date = config["eda"]["date_column"]
+    return {name: pd.read_csv(path, parse_dates=[date]) for name, path in paths.items()}
