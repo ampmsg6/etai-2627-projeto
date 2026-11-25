@@ -75,8 +75,8 @@ clients:
 preprocessing:
   # kept out of X: identifiers, and the date, which is only used to split by time
   # commercial_zone: 21% of test rows are in zones that train never saw (zones 1 and 5)
-  not_features: [ID, customer_id, purchase_date, commercial_zone] #adicionei commercial_zone
-  categorical_features: [payment_type, salesperson, transport_method, warehouse,
+  not_features: [ID, customer_id, purchase_date] #adicionei commercial_zone
+  categorical_features: [payment_type, salesperson, commercial_zone, transport_method, warehouse,
                          document_series, country_or_region, commercial_region, island, municipality] #removi commercial_zone
   # missing even for customers with a history, and tied to the year (Cramer's V 0.25-0.36);
   # the gaps on first purchases are already covered by is_first_purchase

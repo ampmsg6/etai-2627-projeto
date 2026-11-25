@@ -114,8 +114,6 @@ def prepare_dataset(df: pd.DataFrame, clients: pd.DataFrame, config: dict, is_tr
         not_attributes = [eda["id_column"], eda["customer_column"], *config["targets"].values()]
         out = drop_empty_rows(out, not_attributes)
     out = clean_dataset(out, cleaning["validity_rules"], cleaning["drop_columns"])
-    if is_train:
-        out = rebuild_missing_spend(out, config)
     out = attach_clients(out, clients, config["clients"]["columns"])
     return add_features(out, eda["date_column"])
 
