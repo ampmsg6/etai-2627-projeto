@@ -62,8 +62,8 @@ processed:
 
 # validation by time: test.csv is after the end of train.csv, so we train on the past and validate on the future
 validation:
-  holdout_months: 12   # one split: validate on the last 12 months
-  n_splits: 4          # cross-validation: 4 blocks, each trained on everything before it
+  holdout_months: 12   # the last 12 months are kept aside for the final check, never used to choose models
+  n_splits: 4          # cross-validation on the rows before the holdout: 4 blocks, each trained on everything before it
   block_months: 6
   gap_days: 90         # a row's target looks 90 days ahead, so these days before a block are left out of training
 #-----------------------------------------

@@ -45,6 +45,8 @@ def time_splits(dates, n_splits: int, block_months: int, gap_days: int) -> list:
 def get_splits(dates, config: dict):
     """Holdout and cross-validation splits, as set in the validation section of config.yaml."""
     cfg = config["validation"]
-    holdout = time_holdout(dates, cfg["holdout_months"], cfg["gap_days"])
-    folds = time_splits(dates, cfg["n_splits"], cfg["block_months"], cfg["gap_days"])
-    return holdout, folds
+    holdout_train, holdout_valid = time_holdout(dates, cfg["holdout_months"], cfg["gap_days"])
+    dates = _clean_dates(dates)
+    local = time_splits(dates.iloc[holdout_train], cfg["n_splits"], cfg["block_months"], cfg["gap_days"])
+    folds = [(holdout_train[train], holdout_train[valid]) for train, valid in local]
+    return (holdout_train, holdout_valid), folds
