@@ -23,7 +23,6 @@ def load_data() -> dict[str, pd.DataFrame]:
 
     return {name: pd.read_csv(path) for name, path in paths.items()}
 
-#---------------------------------
 def load_processed() -> dict[str, pd.DataFrame]:
     """Cleaned train and test, saved by prepare_data.py."""
     config = load_config()

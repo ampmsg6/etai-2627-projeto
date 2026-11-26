@@ -73,7 +73,6 @@ def clean_dataset(df: pd.DataFrame, rules: dict, drop_columns: list) -> pd.DataF
     # columns with no useful information
     return out.drop(columns=[c for c in drop_columns if c in out.columns])
 
-#---------------------------------------------
 
 def rebuild_missing_spend(df: pd.DataFrame, config: dict) -> pd.DataFrame:
     """
@@ -122,7 +121,6 @@ def regression_rows(y_clf: pd.Series, y_reg: pd.Series) -> pd.Series:
     """Rows the regression learns from: customers who returned and whose spend is known."""
     return (y_clf == 1) & y_reg.notna()
 
-#--------------------------------------
 
 def attach_clients(df: pd.DataFrame, clients: pd.DataFrame, columns: list) -> pd.DataFrame:
     """Adds the customer columns listed in config.yaml. Left join, so no purchase is lost."""

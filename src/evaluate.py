@@ -124,3 +124,21 @@ def cross_validate_model(model, X: pd.DataFrame, y, folds, task: str) -> dict:
     metrics = fold_scores.drop(columns=["train_rows", "validation_rows"])
     summary = metrics.agg(["mean", "std", "count"]).T
     return {"fold_scores": fold_scores, "summary": summary, "reports": reports}
+
+def evaluate_holdout(model, X: pd.DataFrame, y, train_indices, valid_indices, task: str) -> dict:
+    """Fit on the rows before the holdout and evaluate on the holdout."""
+    y = pd.Series(y).reset_index(drop=True)
+
+    # rows without a target are left out (for the regression: customers who did not return or who returned with no recorded spend)
+    known_target = y.notna().to_numpy()
+    train_indices = np.asarray(train_indices, dtype=int)
+    valid_indices = np.asarray(valid_indices, dtype=int)
+    train_indices = train_indices[known_target[train_indices]]
+    valid_indices = valid_indices[known_target[valid_indices]]
+
+    # clone so the model passed in is never changed
+    fitted = clone(model).fit(X.iloc[train_indices], y.iloc[train_indices])
+    evaluation = evaluate_model(fitted, X.iloc[valid_indices], y.iloc[valid_indices], task)
+    evaluation["train_rows"] = len(train_indices)
+    evaluation["validation_rows"] = len(valid_indices)
+    return evaluation

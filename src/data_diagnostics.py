@@ -122,17 +122,16 @@ def cramers_v(table: pd.DataFrame) -> float:
 
 
 def missingness_verdict(max_v: float) -> str:
-    """Thresholds from the class notebook."""
+    """Thresholds from the class notebook. Only the listed columns are tested, so a weak link doesn't prove MCAR."""
     if max_v >= 0.2:
-        return "MAR / MNAR (pattern found)"
+        return "linked to an observed column (MAR)"
     if max_v >= 0.1:
-        return "borderline -- look closer"
-    return "MCAR (no pattern found)"
+        return "weak link, look closer"
+    return "no clear link (consistent with MCAR)"
 
 
 def missingness_mechanism(df: pd.DataFrame, columns: list, predictors: list) -> pd.DataFrame:
-    """Chi-square and Cramer's V between missingness and each predictor (MCAR vs MAR/MNAR)."""
-    rows = []
+    """Chi-square and Cramer's V between missingness and each predictor (is missingness linked to other columns?)."""    rows = []
     for col in columns:
         missing = df[col].isna()
         if missing.nunique() < 2:
@@ -188,7 +187,6 @@ def target_correlations(df: pd.DataFrame, target: str, exclude: list) -> pd.Seri
     numeric = df.select_dtypes("number").drop(columns=[c for c in exclude if c in df.columns])
     return numeric.corrwith(df[target], method="spearman").dropna().sort_values()
 
-#------------------------------------
 def category_shift(train: pd.DataFrame, test: pd.DataFrame, columns: list) -> pd.DataFrame:
     """How different the categories of test are from train."""
     rows = {}

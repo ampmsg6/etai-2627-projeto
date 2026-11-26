@@ -22,22 +22,36 @@ python3.12 -m venv .venv
 
 ## Data
 
-The original files are in `data/` and are never modified. File names and paths are set in `config.yaml`.
+The original CSV files are in `data/` and are never changed. File names and paths are set in `config.yaml`.
 
+## How to run
+
+Run from the project root, in this order.
+
+| Step | Windows | macOS | Output |
+|---|---|---|---|
+| 1. Explore the data | `.\.venv\Scripts\python.exe eda.py` | `./.venv/bin/python eda.py` | `results/eda/` |
+| 2. Clean the data | `.\.venv\Scripts\python.exe prepare_data.py` | `./.venv/bin/python prepare_data.py` | `data/processed/`, `results/clean/` |
+
+All settings (cleaning rules, validation, preprocessing, models) are in `config.yaml`.
 
 ## Project structure
 
 ```text
 etai-2627-projeto/
-├── data/             original CSV files
-├── src/              pipeline code
-│   ├── data.py               loads the CSV files
-│   └── data_diagnostics.py   EDA checks (missing values, duplicates, invalid values, ...)
-├── models/           saved models (not tracked)
-├── results/          predictions and reports (not tracked)
-├── eda.py            exploratory data analysis
-├── prepare_data.py            
-├── config.yaml       paths, targets, seed and EDA settings
+├── data/                     original CSV files (processed/ is created by prepare_data.py)
+├── src/
+│   ├── data.py               loads the original and cleaned files
+│   ├── data_diagnostics.py   EDA checks
+│   ├── preprocessing.py      cleaning, features and preprocessing
+│   ├── validation.py         time-based splits
+│   ├── models.py             models and full pipelines
+│   └── evaluate.py           metrics, cross-validation and holdout
+├── models/                   saved models (not tracked)
+├── results/                  reports and predictions (not tracked)
+├── eda.py                    exploratory data analysis
+├── prepare_data.py           cleans train and test and saves them
+├── config.yaml               all settings
 └── requirements.txt
 ```
 

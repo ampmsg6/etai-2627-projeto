@@ -23,19 +23,12 @@ def main():
     train = prepare_dataset(raw_train, tables["clientes"], config, is_train=True)
     test = prepare_dataset(tables["test"], tables["clientes"], config, is_train=False)
 
-    # train rows that were not dropped, to count what was rebuilt
-    kept = raw_train[raw_train[config["eda"]["id_column"]].isin(train[config["eda"]["id_column"]])]
-    returned_without_spend = lambda df: int(((df[clf] == 1) & df[reg].isna()).sum())
-    before, after = returned_without_spend(kept), returned_without_spend(train)
-
     summary = pd.Series({
         "train rows (original)": len(raw_train),
         "train rows without any attribute (dropped)": len(raw_train) - len(train),
         "train rows (clean)": len(train),
         "test rows (clean)": len(test),
-        f"{clf} = 1 and {reg} missing, before": before,
-        "  rebuilt from the other purchases": before - after,
-        "  still missing (left out of the regression)": after,
+        f"{clf} = 1 and {reg} missing (left out of the regression)": int(((train[clf] == 1) & train[reg].isna()).sum()),
         "rows the regression learns from": int(regression_rows(train[clf], train[reg]).sum()),
         "columns (clean)": train.shape[1],
     })
