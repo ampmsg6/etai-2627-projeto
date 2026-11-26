@@ -131,7 +131,8 @@ def missingness_verdict(max_v: float) -> str:
 
 
 def missingness_mechanism(df: pd.DataFrame, columns: list, predictors: list) -> pd.DataFrame:
-    """Chi-square and Cramer's V between missingness and each predictor (is missingness linked to other columns?)."""    rows = []
+    """Chi-square and Cramer's V between missingness and each predictor (is missingness linked to other columns?)."""    
+    rows = []
     for col in columns:
         missing = df[col].isna()
         if missing.nunique() < 2:

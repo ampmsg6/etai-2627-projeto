@@ -30,11 +30,10 @@ def repair_values(df: pd.DataFrame) -> pd.DataFrame:
     has_history = out["prior_purchase_count"] > 0
     rebuilt = out["prior_total_spend"] / out["prior_purchase_count"]
     out.loc[has_history, "prior_mean_purchase_value"] = rebuilt[has_history]
-
     # 15 negatives are the right value with the sign flipped
     out["spend_365d"] = out["spend_365d"].abs()
 
-    # spending more in a year than in all time is impossible (54 rows with 1e9 or inflated values)
+    # spending more in a year than in all time is impossible (55 rows with 1e9 or inflated values)
     impossible = out["spend_365d"] > out["prior_total_spend"] + 0.05
     out.loc[impossible, "spend_365d"] = np.nan
 
@@ -72,32 +71,6 @@ def clean_dataset(df: pd.DataFrame, rules: dict, drop_columns: list) -> pd.DataF
     out = flag_invalid_values(out, rules)
     # columns with no useful information
     return out.drop(columns=[c for c in drop_columns if c in out.columns])
-
-
-def rebuild_missing_spend(df: pd.DataFrame, config: dict) -> pd.DataFrame:
-    """
-    Training data only. Rebuilds spend_next_90d for customers who returned but have no spend.
-    spend_next_90d is the total paid in the customer's later purchases within 90 days: summing those
-    purchases gives the known value to within 1 EUR in 97% of rows with a full window.
-    """
-    rebuild = config["cleaning"]["rebuild_spend"]
-    eda = config["eda"]
-    clf, reg = config["targets"]["classification"], config["targets"]["regression"]
-    window = pd.Timedelta(days=rebuild["window_days"])
-
-    out = df.copy()
-    dates = pd.to_datetime(out[eda["date_column"]])
-    # the later purchases of the last 90 days are not all in the data, so those rows stay missing
-    window_is_complete = dates + window <= dates.max()
-    to_rebuild = out.index[(out[clf] == 1) & out[reg].isna() & window_is_complete]
-
-    for row in to_rebuild:
-        same_customer = out[eda["customer_column"]] == out.at[row, eda["customer_column"]]
-        later = same_customer & (dates > dates[row]) & (dates <= dates[row] + window)
-        total = out.loc[later, rebuild["amount_column"]].sum()
-        if total > 0:   # no later purchase in the data: nothing to rebuild from
-            out.at[row, reg] = total
-    return out
 
 
 def prepare_dataset(df: pd.DataFrame, clients: pd.DataFrame, config: dict, is_train: bool) -> pd.DataFrame:
@@ -181,7 +154,6 @@ def feature_columns(X: pd.DataFrame, config: dict) -> tuple[list, list, list]:
 
 class QuantileClipper(BaseEstimator, TransformerMixin):
     """Caps each column at quantiles learned on the training rows."""
-
     def __init__(self, lower: float = 0.01, upper: float = 0.99):
         self.lower = lower
         self.upper = upper
