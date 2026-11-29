@@ -1,18 +1,28 @@
 """Model construction and complete preprocessing/model pipelines."""
-
 from sklearn.dummy import DummyClassifier, DummyRegressor
+from sklearn.ensemble import AdaBoostClassifier, AdaBoostRegressor
 from sklearn.pipeline import Pipeline
-
+from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 from src.preprocessing import build_preprocessor, feature_columns
 
+def adaboost_classifier(max_depth: int = 1, **params):
+    """AdaBoost over decision trees of depth max_depth (1 = stumps, as in class)."""
+    return AdaBoostClassifier(estimator=DecisionTreeClassifier(max_depth=max_depth), **params)
+
+
+def adaboost_regressor(max_depth: int = 3, **params):
+    """AdaBoost over regression trees of depth max_depth."""
+    return AdaBoostRegressor(estimator=DecisionTreeRegressor(max_depth=max_depth), **params)
 
 # one dictionary per task, so a regression never gets a classifier by mistake
 _MODELS = {
     "classification": {
         "dummy": DummyClassifier,
+        "adaboost": adaboost_classifier
     },
     "regression": {
         "dummy": DummyRegressor,
+        "adaboost": adaboost_regressor
     },
 }
 
