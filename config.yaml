@@ -62,15 +62,30 @@ validation:
   gap_days: 90         # a row's target looks 90 days ahead, so these days before a block are left out of training
   selection_metric: roc_auc   # compares models; the threshold is then tuned for F1 (Kaggle metric)
 
-# models: the dummy gives everyone the same answer, so every real model has to beat it
 models:
+# models: the dummy gives everyone the same answer, so every real model has to beat it
+  floor:
+    classification: {type: dummy, params: {strategy: most_frequent}}
+    regression: {type: dummy, params: {strategy: mean}}
   classification:
-    type: dummy
-    params: {strategy: most_frequent} # predicts 1 for everyone, the most common class in train
+    type: adaboost
+    params: {max_depth: 1, n_estimators: 200, learning_rate: 1.0, random_state: 42}  # same start as the course config
   regression:
-    type: dummy
-    params: {strategy: mean} # predicts the average spend in train for everyone
-    
+    type: adaboost
+    params: {max_depth: 3, n_estimators: 200, learning_rate: 0.1, random_state: 42}  # starting point, tuning decides
+  
+# hyperparameter tuning with Optuna, on the validation folds (the holdout is never used)
+tuning:
+  enabled: true
+  n_trials: 20 # more trials = better search, but slower
+  # ranges from the course config; keys are pipeline parameter names
+  search_spaces:
+    classification:
+      adaboost:
+        model__estimator__max_depth: {type: int, low: 1, high: 8}
+        model__n_estimators: {type: int, low: 25, high: 400, log: true}
+        model__learning_rate: {type: float, low: 0.01, high: 1.0, log: true}
+
 # customer columns joined from clientes.csv
 clients:
   columns: [country_or_region, commercial_region, island, municipality, customer_since_year]
