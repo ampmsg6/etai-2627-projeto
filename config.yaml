@@ -60,6 +60,7 @@ validation:
   n_splits: 4          # cross-validation on the rows before the holdout: 4 blocks, each trained on everything before it
   block_months: 6
   gap_days: 90         # a row's target looks 90 days ahead, so these days before a block are left out of training
+  selection_metric: roc_auc   # compares models; the threshold is then tuned for F1 (Kaggle metric)
 
 # models: the dummy gives everyone the same answer, so every real model has to beat it
 models:
