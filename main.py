@@ -25,9 +25,10 @@ def main():
         tuning = config["tuning"]
         search_space = tuning["search_spaces"].get(task, {}).get(model_name)
         if tuning["enabled"] and search_space:
-            metric = config["validation"]["selection_metric"]
+            metric = config["validation"]["selection_metric"][task]
             pipeline, study = tune_pipeline(pipeline, X, y, folds, task, metric, search_space,
-                                            tuning["n_trials"], config["seed"])
+                                            tuning["n_trials"], config["seed"],
+                                            maximize=metric not in ("rmse", "mae"))
             print(f"\n{task}: best {metric} over {tuning['n_trials']} trials = {study.best_value:.3f}")
             print(f"best parameters: {study.best_params}")
 
