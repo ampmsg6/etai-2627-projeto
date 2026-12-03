@@ -74,6 +74,15 @@ models:
     type: adaboost
     params: {max_depth: 3, n_estimators: 200, learning_rate: 0.1, random_state: 42}  # starting point, tuning decides
 
+# learned step between preprocessing and the model (VoteSelector):
+# keeps the features chosen by at least min_votes of 3 models (forest, boosting, L1)
+feature_selection:
+  enabled: true
+  min_votes: {classification: 2, regression: 3}   # chosen on the validation folds
+  random_state: 42
+
+
+
 # hyperparameter tuning with Optuna, on the validation folds (the holdout is never used)
 tuning:
   enabled: true

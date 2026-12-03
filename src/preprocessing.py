@@ -109,7 +109,29 @@ def add_features(df: pd.DataFrame, date_column: str) -> pd.DataFrame:
     # customer_since_year is never later than the purchase year in the data
     out["customer_years"] = (dates.dt.year - out["customer_since_year"]).clip(lower=0)
 
+    # current purchase: how much was discounted and how much the company kept
+    discounts = out["Total Desc_ Linha"] + out["Total Desc_ Global"]
+    out["discount_rate"] = _ratio(discounts, out["Total Bruto"])
+    out["margin_rate"] = _ratio(out["Total Liquido"] - out["Custo"], out["Total Liquido"])
+
+    # rhythm: purchases per year, and how late this purchase is compared with the usual gap
+    out["purchases_per_year"] = _ratio(out["prior_purchase_count"], out["customer_tenure_days"] / 365)
+    out["overdue_ratio"] = _ratio(out["days_since_previous_purchase"], out["prior_mean_gap_days"])
+
+    # trend: share of the last year's purchases and spend that happened in the last 90 days
+    out["count_share_90d"] = _ratio(out["purchase_count_90d"], out["purchase_count_365d"])
+    out["spend_share_90d"] = _ratio(out["spend_90d"], out["spend_365d"])
+
+    # value: this purchase against the usual one, and the mean purchase in the last year
+    out["current_vs_mean"] = _ratio(out["Total a Pagar"], out["prior_mean_purchase_value"])
+    out["mean_value_365d"] = _ratio(out["spend_365d"], out["purchase_count_365d"])
+
     return out
+
+
+def _ratio(numerator: pd.Series, denominator: pd.Series) -> pd.Series:
+    """a / b, NaN when b is zero or missing (first purchases have no history)."""
+    return numerator / denominator.where(denominator > 0)
 
 
 def add_missingness_indicators(df: pd.DataFrame, columns: list) -> pd.DataFrame:
