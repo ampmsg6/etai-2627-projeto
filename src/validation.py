@@ -12,11 +12,7 @@ def _clean_dates(dates) -> pd.Series:
 
 
 def time_holdout(dates, valid_months: int, gap_days: int):
-    """
-    One split: validate on the last valid_months, train on what is before.
-    The gap is left out because a row's target looks 90 days ahead, into the validation period.
-    Returns positions (not index labels) of the train and validation rows.
-    """
+    """Last valid_months for validation; the gap_days before them are left out of training."""
     dates = _clean_dates(dates)
     valid_start = dates.max() - pd.DateOffset(months=valid_months)
     train = np.flatnonzero(dates <= valid_start - pd.Timedelta(days=gap_days))
@@ -25,11 +21,7 @@ def time_holdout(dates, valid_months: int, gap_days: int):
 
 
 def time_splits(dates, n_splits: int, block_months: int, gap_days: int) -> list:
-    """
-    Expanding window: the last n_splits * block_months are validated one block at a time,
-    each block trained on everything before it (minus the gap).
-    The list works as cv= in scikit-learn (cross_val_score, GridSearchCV, ...).
-    """
+    """Expanding window: each block is validated by a model trained on everything before it, minus the gap."""
     dates = _clean_dates(dates)
     first_start = dates.max() - pd.DateOffset(months=n_splits * block_months)
     splits = []
@@ -43,7 +35,7 @@ def time_splits(dates, n_splits: int, block_months: int, gap_days: int) -> list:
 
 
 def get_splits(dates, config: dict):
-    """Holdout and cross-validation splits, as set in the validation section of config.yaml."""
+    """Holdout and cross-validation folds, as set in config.yaml."""
     cfg = config["validation"]
     holdout_train, holdout_valid = time_holdout(dates, cfg["holdout_months"], cfg["gap_days"])
     dates = _clean_dates(dates)

@@ -1,8 +1,4 @@
-"""Cleans train.csv and test.csv and saves them. Run with: python prepare_data.py
-
-Writes train_clean.csv and test_clean.csv to data/processed/ and cleaning_report.txt to results/clean/.
-The original files are not changed.
-"""
+"""Cleans train.csv and test.csv and saves them to data/processed/. Run with: python prepare_data.py"""
 
 import pandas as pd
 

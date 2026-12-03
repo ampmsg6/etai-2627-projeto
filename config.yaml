@@ -54,10 +54,10 @@ processed:
   train: train_clean.csv
   test: test_clean.csv
 
-# time-based validation: test.csv comes after train.csv, so we validate on the future 
+# time-based validation: test.csv comes after train.csv, so we validate on the future
 validation:
-  holdout_months: 12   # the last 12 months are kept aside for the final check, never used to choose models
-  n_splits: 4          # cross-validation on the rows before the holdout: 4 blocks, each trained on everything before it
+  holdout_months: 12   # last 12 months, only for the final check
+  n_splits: 4          # expanding window over the rows before the holdout
   block_months: 6
   gap_days: 90         # a row's target looks 90 days ahead, so these days before a block are left out of training
   selection_metric: {classification: roc_auc, regression: rmse}   # compares models; the threshold is then tuned for F1 (Kaggle metric)
@@ -73,11 +73,11 @@ models:
   regression:
     type: adaboost
     params: {max_depth: 3, n_estimators: 200, learning_rate: 0.1, random_state: 42}  # starting point, tuning decides
-  
+
 # hyperparameter tuning with Optuna, on the validation folds (the holdout is never used)
 tuning:
   enabled: true
-  n_trials: 20 # more trials = better search, but slower
+  n_trials: 20
   # ranges from the course config; keys are pipeline parameter names
   search_spaces:
     classification:
