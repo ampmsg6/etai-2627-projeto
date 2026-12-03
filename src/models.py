@@ -1,4 +1,5 @@
-"""Model construction and complete preprocessing/model pipelines."""
+"""Models and full pipelines (preprocessing + model)."""
+
 from sklearn.dummy import DummyClassifier, DummyRegressor
 from sklearn.ensemble import AdaBoostClassifier, AdaBoostRegressor
 from sklearn.pipeline import Pipeline
@@ -28,7 +29,6 @@ _MODELS = {
 
 
 def build_model(model_config: dict, task: str):
-    """Create the model selected by its name and parameters, for the given task."""
     if task not in _MODELS:
         raise ValueError(f"Unknown task: {task}. Options: {list(_MODELS)}")
     model_type = model_config["type"]
@@ -40,7 +40,6 @@ def build_model(model_config: dict, task: str):
 
 # preprocessing and model together, so each fold fits both on its own training rows
 def build_pipeline(config: dict, X, task: str, model_config: dict | None = None) -> Pipeline:
-    """Build the pipeline. Fitting happens later, inside each training fold."""
     if model_config is None:
         model_config = config["models"][task]
 

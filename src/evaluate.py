@@ -42,7 +42,29 @@ def regression_metrics(y_true, y_pred) -> dict:
     }
 
 
-def evaluate_model(model, X, y, task: str) -> dict:
+def positive_scores(model, X) -> np.ndarray:
+    """Probability of class 1 for each row."""
+    probabilities = model.predict_proba(X)
+    positive_column = np.flatnonzero(np.asarray(model.classes_) == 1)
+    return probabilities[:, positive_column[0]] if len(positive_column) else np.zeros(len(X))
+
+
+def tune_threshold(model, X, y, folds) -> float:
+    """Threshold with the best F1 on the validation folds. The holdout is not used."""
+    y = pd.Series(y).reset_index(drop=True)
+    scores, labels = [], []
+    for train_indices, valid_indices in folds:
+        fitted = clone(model).fit(X.iloc[train_indices], y.iloc[train_indices])
+        scores.append(positive_scores(fitted, X.iloc[valid_indices]))
+        labels.append(y.iloc[valid_indices])
+    scores, labels = np.concatenate(scores), np.concatenate(labels)
+    # every distinct score is a possible cut; keep the one with the highest F1
+    candidates = np.unique(scores)
+    f1 = [f1_score(labels, (scores >= t).astype(int), zero_division=0) for t in candidates]
+    return float(candidates[int(np.argmax(f1))])
+
+
+def evaluate_model(model, X, y, task: str, threshold: float | None = None) -> dict:
     """Evaluate a fitted model or pipeline on labelled rows."""
     if task not in ("classification", "regression"):
         raise ValueError("task must be 'classification' or 'regression'.")
@@ -62,6 +84,9 @@ def evaluate_model(model, X, y, task: str) -> dict:
             scores = np.zeros(len(predictions))
     elif hasattr(model, "decision_function"):
         scores = model.decision_function(X)
+    # with a tuned threshold, a row is 1 when its score reaches it (instead of 0.5)
+    if threshold is not None and scores is not None:
+        predictions = (scores >= threshold).astype(int)
 
     matrix = pd.DataFrame(
         confusion_matrix(y, predictions, labels=[0, 1]),
@@ -76,11 +101,7 @@ def evaluate_model(model, X, y, task: str) -> dict:
 
 
 def cross_validate_model(model, X: pd.DataFrame, y, folds, task: str) -> dict:
-    """Evaluate supplied positional folds, such as those from validation.get_splits.
-
-    Pass the whole preprocessing/model pipeline so each fold refits both steps.
-    Rows with missing targets are omitted within each fold. X and y must be aligned.
-    """
+    """Fits a fresh copy in each fold and scores it on that fold's validation rows."""
     if task not in ("classification", "regression"):
         raise ValueError("task must be 'classification' or 'regression'.")
     y = pd.Series(y).reset_index(drop=True)
@@ -125,20 +146,20 @@ def cross_validate_model(model, X: pd.DataFrame, y, folds, task: str) -> dict:
     summary = metrics.agg(["mean", "std", "count"]).T
     return {"fold_scores": fold_scores, "summary": summary, "reports": reports}
 
-def evaluate_holdout(model, X: pd.DataFrame, y, train_indices, valid_indices, task: str) -> dict:
+def evaluate_holdout(model, X: pd.DataFrame, y, train_indices, valid_indices, task: str,
+                     threshold: float | None = None) -> dict:
     """Fit on the rows before the holdout and evaluate on the holdout."""
     y = pd.Series(y).reset_index(drop=True)
 
-    # rows without a target are left out (for the regression: customers who did not return or who returned with no recorded spend)
+    # regression: rows without a known spend are skipped
     known_target = y.notna().to_numpy()
     train_indices = np.asarray(train_indices, dtype=int)
     valid_indices = np.asarray(valid_indices, dtype=int)
     train_indices = train_indices[known_target[train_indices]]
     valid_indices = valid_indices[known_target[valid_indices]]
 
-    # clone so the model passed in is never changed
     fitted = clone(model).fit(X.iloc[train_indices], y.iloc[train_indices])
-    evaluation = evaluate_model(fitted, X.iloc[valid_indices], y.iloc[valid_indices], task)
+    evaluation = evaluate_model(fitted, X.iloc[valid_indices], y.iloc[valid_indices], task, threshold)
     evaluation["train_rows"] = len(train_indices)
     evaluation["validation_rows"] = len(valid_indices)
     return evaluation
