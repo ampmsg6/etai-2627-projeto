@@ -1,6 +1,7 @@
 """Models, feature selection and full pipelines."""
 import numpy as np
 from sklearn.base import BaseEstimator
+from sklearn.compose import TransformedTargetRegressor
 from sklearn.dummy import DummyClassifier, DummyRegressor
 from sklearn.ensemble import (
     AdaBoostClassifier, AdaBoostRegressor, GradientBoostingClassifier, GradientBoostingRegressor,
@@ -41,7 +42,11 @@ def build_model(model_config: dict, task: str):
     params = model_config.get("params") or {}
     if model_type not in _MODELS[task]:
         raise ValueError(f"Unknown {task} model: {model_type}. Options: {list(_MODELS[task])}")
-    return _MODELS[task][model_type](**params)
+    model = _MODELS[task][model_type](**params)
+    # spend is right-skewed (skew 3.0): the model learns log(1 + spend) and predicts back in euros
+    if model_config.get("target_transform") == "log1p":
+        model = TransformedTargetRegressor(regressor=model, func=np.log1p, inverse_func=np.expm1)
+    return model
 
 
 class VoteSelector(SelectorMixin, BaseEstimator):

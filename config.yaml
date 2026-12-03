@@ -73,6 +73,7 @@ models:
   regression:
     type: adaboost
     params: {max_depth: 3, n_estimators: 200, learning_rate: 0.1, random_state: 42}  # starting point, tuning decides
+    target_transform: log1p   # trains on log(1 + spend), predicts back in euros
 
 # learned step between preprocessing and the model (VoteSelector):
 # keeps the features chosen by at least min_votes of 3 models (forest, boosting, L1)
@@ -80,8 +81,6 @@ feature_selection:
   enabled: true
   min_votes: {classification: 2, regression: 3}   # chosen on the validation folds
   random_state: 42
-
-
 
 # hyperparameter tuning with Optuna, on the validation folds (the holdout is never used)
 tuning:
@@ -94,7 +93,13 @@ tuning:
         model__estimator__max_depth: {type: int, low: 1, high: 8}
         model__n_estimators: {type: int, low: 25, high: 400, log: true}
         model__learning_rate: {type: float, low: 0.01, high: 1.0, log: true}
-
+    regression:
+      adaboost:   # model__regressor__ because log1p wraps the model
+        model__regressor__estimator__max_depth: {type: int, low: 2, high: 8}
+        model__regressor__n_estimators: {type: int, low: 25, high: 400, log: true}
+        model__regressor__learning_rate: {type: float, low: 0.01, high: 1.0, log: true}
+        model__regressor__loss: {type: categorical, choices: [linear, square, exponential]}
+        
 # customer columns joined from clientes.csv
 clients:
   columns: [country_or_region, commercial_region, island, municipality, customer_since_year]
