@@ -51,7 +51,7 @@ def repair_values(df: pd.DataFrame) -> pd.DataFrame:
 
 def flag_invalid_values(df: pd.DataFrame, rules: dict) -> pd.DataFrame:
     """Values outside the [min, max] rules in config.yaml become NaN."""
-    # runs after repair_values, so it catches what can't be recovered 
+    # runs after repair_values, so it catches what can't be recovered
     out = df.copy()
     for col, (low, high) in rules.items():
         if col not in out.columns:

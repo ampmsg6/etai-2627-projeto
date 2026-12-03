@@ -3,7 +3,7 @@
 import pandas as pd
 
 from src.data import load_config, load_processed
-from src.evaluate import cross_validate_model, evaluate_holdout
+from src.evaluate import cross_validate_model, evaluate_holdout, tune_threshold
 from src.models import build_pipeline
 from src.preprocessing import split_features_target
 from src.tuning import tune_pipeline
@@ -37,8 +37,15 @@ def main():
         # validation folds: used to compare models and pick the best one
         cv = cross_validate_model(pipeline, X, y, folds, task)
         cv_floor = cross_validate_model(floor, X, y, folds, task)
+
+        # Kaggle scores F1, so the cut between 0 and 1 is chosen on the validation folds
+        threshold = None
+        if task == "classification":
+            threshold = tune_threshold(pipeline, X, y, folds)
+            print(f"\nF1 threshold chosen on the validation folds: {threshold:.3f}")
+
         # holdout: final check of the chosen model, never used to choose
-        holdout = evaluate_holdout(pipeline, X, y, holdout_train, holdout_valid, task)
+        holdout = evaluate_holdout(pipeline, X, y, holdout_train, holdout_valid, task, threshold)
         holdout_floor = evaluate_holdout(floor, X, y, holdout_train, holdout_valid, task)
 
         print(f"\n{task}: {model_name} vs dummy floor")
