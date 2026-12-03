@@ -99,7 +99,12 @@ tuning:
         model__regressor__n_estimators: {type: int, low: 25, high: 400, log: true}
         model__regressor__learning_rate: {type: float, low: 0.01, high: 1.0, log: true}
         model__regressor__loss: {type: categorical, choices: [linear, square, exponential]}
-        
+# final models and predictions (python train.py, then python predict.py)
+deployment:
+  model_file: models/final_models.joblib
+  submission_file: results/submission.csv           # Kaggle: ID, repeat_purchase_90d
+  regression_file: results/regression_predictions.csv
+          
 # customer columns joined from clientes.csv
 clients:
   columns: [country_or_region, commercial_region, island, municipality, customer_since_year]
