@@ -167,18 +167,19 @@ def evaluate_holdout(model, X: pd.DataFrame, y, train_indices, valid_indices, ta
 
 
 def corrected_paired_test(scores_a, scores_b, test_train_ratio: float) -> dict:
-    """
-    Is model A really better than model B, or is the difference just noise? (course pipeline, week 6)
-    Both must be scored on the same folds: scores_a and scores_b are their fold_1 ... fold_4 columns
-    of results/runs.csv. The folds share most of their training rows, so a plain t-test would be too
-    confident; this version (Nadeau & Bengio) corrects for it with test_train_ratio, saved on the
-    scoreboard (validation rows / training rows, averaged over the folds).
-    For rmse or mae, where lower is better, pass the scores with a minus sign.
-    p_value below 0.05: the difference is real; above: it could be noise.
-    """
+    """Corrected paired t-test (Nadeau & Bengio): is A really better than B on the same folds?
+    For rmse or mae, pass the scores with a minus sign. p_value below 0.05: the difference is real."""
     diff = np.asarray(scores_a, dtype=float) - np.asarray(scores_b, dtype=float)   # A - B, fold by fold
     k = len(diff)
-    se = np.sqrt((1 / k + test_train_ratio) * diff.var(ddof=1))   # uncertainty of the mean difference, corrected
+    se = np.sqrt((1 / k + test_train_ratio) * diff.var(ddof=1))   # corrected: the folds share training rows
     t = float(diff.mean() / se) if se > 0 else 0.0
     p_value = float(2 * stats.t.sf(abs(t), df=k - 1))
     return {"mean_diff": float(diff.mean()), "wins": f"{int((diff > 0).sum())}/{k}", "t": t, "p_value": p_value}
+
+
+def cv_report(fold_scores: pd.DataFrame, title: str) -> str:
+    """Per-fold table and mean ± std of every metric, as text for the run's report (course pipeline)."""
+    metrics = fold_scores.drop(columns=["train_rows", "validation_rows"], errors="ignore")
+    summary = pd.DataFrame({"mean": metrics.mean(), "std": metrics.std()})
+    fmt = lambda v: f"{v:.3f}"
+    return f"{title}\n{metrics.to_string(float_format=fmt)}\n\n{summary.to_string(float_format=fmt)}"

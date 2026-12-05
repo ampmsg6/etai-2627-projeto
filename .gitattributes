@@ -5,5 +5,5 @@
 *.txt text eol=lf
 *.ipynb text eol=lf
 *.csv -text
-# the scoreboard only gets new rows: when two branches add rows, keep both
+# keep the rows added by both branches
 results/runs.csv merge=union
