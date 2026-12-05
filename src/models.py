@@ -11,6 +11,7 @@ from sklearn.feature_selection import SelectorMixin
 from sklearn.linear_model import Lasso, LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
+from xgboost import XGBClassifier, XGBRegressor
 from src.preprocessing import build_preprocessor, feature_columns
 
 def adaboost_classifier(max_depth: int = 1, **params):
@@ -26,11 +27,13 @@ def adaboost_regressor(max_depth: int = 3, **params):
 _MODELS = {
     "classification": {
         "dummy": DummyClassifier,
-        "adaboost": adaboost_classifier
+        "adaboost": adaboost_classifier,
+        "xgboost": XGBClassifier,
     },
     "regression": {
         "dummy": DummyRegressor,
-        "adaboost": adaboost_regressor
+        "adaboost": adaboost_regressor,
+        "xgboost": XGBRegressor,
     },
 }
 

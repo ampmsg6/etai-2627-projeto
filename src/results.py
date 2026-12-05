@@ -1,13 +1,4 @@
-"""
-Saving each run of main.py, as in the course pipeline.
-
-Printing to the terminal is gone once the window is closed, so every run also:
-  - adds one row per task to the scoreboard (results/runs.csv): the model, its settings, the score
-    on each validation fold, the dummy floor and the holdout, so all runs can be compared in one table,
-    and any two of them fold by fold with corrected_paired_test() (src/evaluate.py);
-  - writes the full report to results/run_<run>.txt.
-The scoreboard is shared on GitHub; the reports stay local.
-"""
+"""Saves each run of main.py: one row per task on the scoreboard and the full report."""
 
 from pathlib import Path
 
@@ -15,7 +6,7 @@ import pandas as pd
 
 
 def save_scores(path: Path, row: dict) -> pd.DataFrame:
-    """Appends one row to the scoreboard at path (created if needed) and returns all the rows."""
+    """Adds one row to the scoreboard and returns all the rows."""
     runs = pd.read_csv(path, dtype={"run": str}) if path.is_file() else pd.DataFrame()
     runs = pd.concat([runs, pd.DataFrame([row])], ignore_index=True)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -24,7 +15,7 @@ def save_scores(path: Path, row: dict) -> pd.DataFrame:
 
 
 def save_run(results_dir: Path, run: str, config: dict, report_text: str) -> Path:
-    """Writes the run's settings and full report to results_dir/run_<run>.txt and returns the path."""
+    """Writes the settings and the full report to results/run_<run>.txt."""
     models, prep = config["models"], config["preprocessing"]
     validation, tuning = config["validation"], config["tuning"]
     selection = config.get("feature_selection", {})

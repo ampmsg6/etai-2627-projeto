@@ -74,3 +74,27 @@ def nested_cross_validate(pipeline, X, y, dates, folds, task: str, metric: str, 
     fold_scores = pd.DataFrame(rows).set_index("fold")
     return {"fold_scores": fold_scores, "summary": fold_scores.agg(["mean", "std"]).T,
             "chosen": pd.DataFrame(chosen).set_index("fold")}
+
+
+def tuning_report(study, nested: dict, metric: str, top: int = 5) -> str:
+    """Best hyperparameters, top trials and the optimism check, as text for the run's report (course pipeline)."""
+    trials = study.trials_dataframe(attrs=("number", "value", "params", "user_attrs"))
+    trials = trials.rename(columns=lambda c: c.replace("params_model__", "").replace("user_attrs_", ""))
+    trials = trials.rename(columns={"number": "trial", "value": f"mean {metric}"})
+    best_first = trials.sort_values(f"mean {metric}", ascending=study.direction.name == "MINIMIZE")
+    inner, outer = nested["summary"].loc["inner_best", "mean"], nested["summary"].loc[metric, "mean"]
+    # optimism > 0: the tuner believed in a better score than the outer folds gave (lower is better for rmse/mae)
+    optimism = (outer - inner) if study.direction.name == "MINIMIZE" else (inner - outer)
+    return "\n".join([
+        f"Tuning on the rows before the holdout ({len(study.trials)} Optuna trials, metric: {metric})",
+        f"Best hyperparameters: {study.best_params}",
+        f"Best mean CV score: {study.best_value:.3f}  (best of all trials -- optimistic, not reported)",
+        "",
+        f"Top {top} trials:",
+        best_first.head(top).to_string(index=False, float_format=lambda v: f"{v:.3f}"),
+        "",
+        "Optimism check (nested CV):",
+        f"  tuning score inside the outer folds (inner_best) mean = {inner:.3f}",
+        f"  honest score on the outer folds mean               = {outer:.3f}",
+        f"  optimism = {optimism:+.3f}   -> the honest one is the number to report",
+    ])
