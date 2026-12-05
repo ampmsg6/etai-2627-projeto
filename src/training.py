@@ -1,7 +1,7 @@
 """Builds and tunes the pipeline of one task, so main.py and train.py do it the same way."""
 
 from src.models import build_pipeline
-from src.tuning import tune_pipeline
+from src.tuning import nested_cross_validate, tune_pipeline
 
 
 def tuned_pipeline(config: dict, X, y, folds, task: str, memory=None):
@@ -19,3 +19,18 @@ def tuned_pipeline(config: dict, X, y, folds, task: str, memory=None):
     print(f"\n{task}: best {metric} over {tuning['n_trials']} trials = {study.best_value:.3f}")
     print(f"best parameters: {study.best_params}")
     return pipeline, study
+
+
+def nested_scores(config: dict, X, y, dates, folds, task: str, memory=None):
+    """Nested CV of the tuning: runs whenever the model is tuned; None when it isn't."""
+    tuning, validation = config["tuning"], config["validation"]
+    search_space = tuning["search_spaces"].get(task, {}).get(config["models"][task]["type"])
+    if not (tuning["enabled"] and search_space):
+        return None
+
+    metric = validation["selection_metric"][task]
+    return nested_cross_validate(build_pipeline(config, X, task, memory=memory), X, y, dates, folds, task,
+                                 metric, search_space, tuning["n_trials"], config["seed"],
+                                 maximize=metric not in ("rmse", "mae"),
+                                 n_inner_splits=tuning["n_inner_splits"],
+                                 block_months=validation["block_months"], gap_days=validation["gap_days"])

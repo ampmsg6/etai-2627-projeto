@@ -83,9 +83,12 @@ feature_selection:
   random_state: 42
 
 # hyperparameter tuning with Optuna, on the validation folds (the holdout is never used)
+# the honest score comes from nested CV, which runs whenever tuning is on (as in the course pipeline);
+# it repeats the whole tuning in every fold, so use ~5 trials while testing
 tuning:
   enabled: true
   n_trials: 20
+  n_inner_splits: 3        # nested CV: time folds inside each validation fold's training rows
   # ranges from the course config; keys are pipeline parameter names
   search_spaces:
     classification:
