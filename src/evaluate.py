@@ -2,6 +2,7 @@
 
 import numpy as np
 import pandas as pd
+from scipy import stats
 from sklearn.base import clone
 from sklearn.metrics import (
     accuracy_score,
@@ -163,3 +164,21 @@ def evaluate_holdout(model, X: pd.DataFrame, y, train_indices, valid_indices, ta
     evaluation["train_rows"] = len(train_indices)
     evaluation["validation_rows"] = len(valid_indices)
     return evaluation
+
+
+def corrected_paired_test(scores_a, scores_b, test_train_ratio: float) -> dict:
+    """
+    Is model A really better than model B, or is the difference just noise? (course pipeline, week 6)
+    Both must be scored on the same folds: scores_a and scores_b are their fold_1 ... fold_4 columns
+    of results/runs.csv. The folds share most of their training rows, so a plain t-test would be too
+    confident; this version (Nadeau & Bengio) corrects for it with test_train_ratio, saved on the
+    scoreboard (validation rows / training rows, averaged over the folds).
+    For rmse or mae, where lower is better, pass the scores with a minus sign.
+    p_value below 0.05: the difference is real; above: it could be noise.
+    """
+    diff = np.asarray(scores_a, dtype=float) - np.asarray(scores_b, dtype=float)   # A - B, fold by fold
+    k = len(diff)
+    se = np.sqrt((1 / k + test_train_ratio) * diff.var(ddof=1))   # uncertainty of the mean difference, corrected
+    t = float(diff.mean() / se) if se > 0 else 0.0
+    p_value = float(2 * stats.t.sf(abs(t), df=k - 1))
+    return {"mean_diff": float(diff.mean()), "wins": f"{int((diff > 0).sum())}/{k}", "t": t, "p_value": p_value}
