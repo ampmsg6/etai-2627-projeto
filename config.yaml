@@ -68,16 +68,16 @@ models:
     classification: {type: dummy, params: {strategy: most_frequent}}
     regression: {type: dummy, params: {strategy: mean}}
   classification:
-    type: adaboost
-    params: {max_depth: 1, n_estimators: 200, learning_rate: 1.0, random_state: 42}  # same start as the course config
+    type: random_forest
+    params: {n_estimators: 300, random_state: 42, n_jobs: -1}  # same start as the course config
   regression:
-    type: adaboost
-    params: {max_depth: 3, n_estimators: 200, learning_rate: 0.1, random_state: 42}  # starting point, tuning decides
+    type: random_forest
+    params: {n_estimators: 300, random_state: 42, n_jobs: -1}  # starting point, tuning decides
   
 # hyperparameter tuning with Optuna, on the validation folds (the holdout is never used)
 tuning:
   enabled: true
-  n_trials: 20 # more trials = better search, but slower
+  n_trials: 50 # more trials = better search, but slower
   # ranges from the course config; keys are pipeline parameter names
   search_spaces:
     classification:
@@ -85,6 +85,16 @@ tuning:
         model__estimator__max_depth: {type: int, low: 1, high: 8}
         model__n_estimators: {type: int, low: 25, high: 400, log: true}
         model__learning_rate: {type: float, low: 0.01, high: 1.0, log: true}
+      random_forest:
+        model__max_depth: {type: int, low: 3, high: 20}
+        model__min_samples_leaf: {type: int, low: 5, high: 200, log: true}
+        model__max_features: {type: categorical, choices: [sqrt, 0.3, 0.5]}
+        model__class_weight: {type: categorical, choices: [balanced, null]}
+    regression:
+      random_forest:
+        model__max_depth: {type: int, low: 3, high: 20}
+        model__min_samples_leaf: {type: int, low: 5, high: 200, log: true}
+        model__max_features: {type: categorical, choices: [sqrt, 0.3, 0.5, 1.0]}    
 
 # customer columns joined from clientes.csv
 clients:

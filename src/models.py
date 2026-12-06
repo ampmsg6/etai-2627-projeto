@@ -1,6 +1,6 @@
 """Model construction and complete preprocessing/model pipelines."""
 from sklearn.dummy import DummyClassifier, DummyRegressor
-from sklearn.ensemble import AdaBoostClassifier, AdaBoostRegressor
+from sklearn.ensemble import AdaBoostClassifier, AdaBoostRegressor, RandomForestClassifier, RandomForestRegressor
 from sklearn.pipeline import Pipeline
 from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 from src.preprocessing import build_preprocessor, feature_columns
@@ -18,11 +18,13 @@ def adaboost_regressor(max_depth: int = 3, **params):
 _MODELS = {
     "classification": {
         "dummy": DummyClassifier,
-        "adaboost": adaboost_classifier
+        "adaboost": adaboost_classifier,
+        "random_forest": RandomForestClassifier
     },
     "regression": {
         "dummy": DummyRegressor,
-        "adaboost": adaboost_regressor
+        "adaboost": adaboost_regressor,
+        "random_forest": RandomForestRegressor
     },
 }
 
