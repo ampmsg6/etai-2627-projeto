@@ -51,7 +51,7 @@ def repair_values(df: pd.DataFrame) -> pd.DataFrame:
 
 def flag_invalid_values(df: pd.DataFrame, rules: dict) -> pd.DataFrame:
     """Values outside the [min, max] rules in config.yaml become NaN."""
-    # runs after repair_values, so it catches what can't be recovered 
+    # runs after repair_values, so it catches what can't be recovered
     out = df.copy()
     for col, (low, high) in rules.items():
         if col not in out.columns:
@@ -69,15 +69,11 @@ def clean_dataset(df: pd.DataFrame, rules: dict, drop_columns: list) -> pd.DataF
     """All row-preserving cleaning, so it runs the same on train and test."""
     out = repair_values(df)
     out = flag_invalid_values(out, rules)
-    # columns with no useful information
     return out.drop(columns=[c for c in drop_columns if c in out.columns])
 
 
 def prepare_dataset(df: pd.DataFrame, clients: pd.DataFrame, config: dict, is_train: bool) -> pd.DataFrame:
-    """
-    Cleaning, customer columns and new variables, in this order, for train.csv, test.csv or a new purchase.
-    is_train only adds the steps that need the targets or the other training rows.
-    """
+    """Same steps for train, test and a new purchase; is_train adds the train-only ones."""
     eda, cleaning = config["eda"], config["cleaning"]
     out = df.copy()
     out[eda["date_column"]] = pd.to_datetime(out[eda["date_column"]], errors="coerce")
@@ -113,7 +109,29 @@ def add_features(df: pd.DataFrame, date_column: str) -> pd.DataFrame:
     # customer_since_year is never later than the purchase year in the data
     out["customer_years"] = (dates.dt.year - out["customer_since_year"]).clip(lower=0)
 
+    # current purchase: how much was discounted and how much the company kept
+    discounts = out["Total Desc_ Linha"] + out["Total Desc_ Global"]
+    out["discount_rate"] = _ratio(discounts, out["Total Bruto"])
+    out["margin_rate"] = _ratio(out["Total Liquido"] - out["Custo"], out["Total Liquido"])
+
+    # rhythm: purchases per year, and how late this purchase is compared with the usual gap
+    out["purchases_per_year"] = _ratio(out["prior_purchase_count"], out["customer_tenure_days"] / 365)
+    out["overdue_ratio"] = _ratio(out["days_since_previous_purchase"], out["prior_mean_gap_days"])
+
+    # trend: share of the last year's purchases and spend that happened in the last 90 days
+    out["count_share_90d"] = _ratio(out["purchase_count_90d"], out["purchase_count_365d"])
+    out["spend_share_90d"] = _ratio(out["spend_90d"], out["spend_365d"])
+
+    # value: this purchase against the usual one, and the mean purchase in the last year
+    out["current_vs_mean"] = _ratio(out["Total a Pagar"], out["prior_mean_purchase_value"])
+    out["mean_value_365d"] = _ratio(out["spend_365d"], out["purchase_count_365d"])
+
     return out
+
+
+def _ratio(numerator: pd.Series, denominator: pd.Series) -> pd.Series:
+    """a / b, NaN when b is zero or missing (first purchases have no history)."""
+    return numerator / denominator.where(denominator > 0)
 
 
 def add_missingness_indicators(df: pd.DataFrame, columns: list) -> pd.DataFrame:
@@ -128,10 +146,7 @@ def add_missingness_indicators(df: pd.DataFrame, columns: list) -> pd.DataFrame:
 
 
 def split_features_target(df: pd.DataFrame, config: dict):
-    """
-    Returns X, the classification target and the regression target.
-    On data without targets (test.csv, a new purchase) both targets are None.
-    """
+    """X and both targets (None when the data has no targets)."""
     prep = config["preprocessing"]
     clf, reg = config["targets"]["classification"], config["targets"]["regression"]
 
@@ -197,7 +212,7 @@ _NUMERIC_IMPUTERS = {
 
 
 def build_preprocessor(prep: dict, numeric: list, categorical: list, flags: list) -> ColumnTransformer:
-    """Outliers, scaling, imputation and encoding, as set in config.yaml. Fitted on training rows only."""
+    """Outlier clipping, scaling, imputation and encoding, as set in config.yaml."""
     imputation = prep.get("imputation", {})
     seed = prep.get("random_state")
     for name, options in [("scaler", _SCALERS), ("encoder", _ENCODERS)]:

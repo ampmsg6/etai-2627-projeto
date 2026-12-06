@@ -54,10 +54,10 @@ processed:
   train: train_clean.csv
   test: test_clean.csv
 
-# time-based validation: test.csv comes after train.csv, so we validate on the future 
+# time-based validation: test.csv comes after train.csv, so we validate on the future
 validation:
-  holdout_months: 12   # the last 12 months are kept aside for the final check, never used to choose models
-  n_splits: 4          # cross-validation on the rows before the holdout: 4 blocks, each trained on everything before it
+  holdout_months: 12   # last 12 months, only for the final check
+  n_splits: 4          # expanding window over the rows before the holdout
   block_months: 6
   gap_days: 90         # a row's target looks 90 days ahead, so these days before a block are left out of training
   selection_metric: {classification: roc_auc, regression: rmse}   # compares models; the threshold is then tuned for F1 (Kaggle metric)
@@ -71,13 +71,27 @@ models:
     type: random_forest
     params: {n_estimators: 300, random_state: 42, n_jobs: -1}  # same start as the course config
   regression:
-    type: random_forest
-    params: {n_estimators: 300, random_state: 42, n_jobs: -1}  # starting point, tuning decides
-  
+    type: adaboost
+    params: {max_depth: 3, n_estimators: 200, learning_rate: 0.1, random_state: 42}  # starting point, tuning decides
+    target_transform: log1p   # trains on log(1 + spend), predicts back in euros
+  # xgboost, to swap in for either task (course defaults; regression keeps target_transform: log1p):
+  #   type: xgboost
+  #   params: {n_estimators: 300, learning_rate: 0.05, max_depth: 4, random_state: 42, n_jobs: -1}
+
+# learned step between preprocessing and the model (VoteSelector):
+# keeps the features chosen by at least min_votes of 3 models (forest, boosting, L1)
+feature_selection:
+  enabled: true
+  min_votes: {classification: 2, regression: 3}   # chosen on the validation folds
+  random_state: 42
+
 # hyperparameter tuning with Optuna, on the validation folds (the holdout is never used)
+# the honest score comes from nested CV, which runs whenever tuning is on (as in the course pipeline);
+# it repeats the whole tuning in every fold, so use ~5 trials while testing
 tuning:
   enabled: true
-  n_trials: 50 # more trials = better search, but slower
+  n_trials: 20
+  n_inner_splits: 3        # nested CV: time folds inside each validation fold's training rows
   # ranges from the course config; keys are pipeline parameter names
   search_spaces:
     classification:
@@ -90,12 +104,48 @@ tuning:
         model__min_samples_leaf: {type: int, low: 5, high: 200, log: true}
         model__max_features: {type: categorical, choices: [sqrt, 0.3, 0.5]}
         model__class_weight: {type: categorical, choices: [balanced, null]}
+      xgboost:    # ranges from the course config
+        model__n_estimators: {type: int, low: 50, high: 600, log: true}
+        model__learning_rate: {type: float, low: 0.01, high: 0.3, log: true}
+        model__max_depth: {type: int, low: 1, high: 8}
+        model__min_child_weight: {type: float, low: 1.0, high: 50.0, log: true}
+        model__subsample: {type: float, low: 0.5, high: 1.0}
+        model__colsample_bytree: {type: float, low: 0.5, high: 1.0}
+        model__reg_lambda: {type: float, low: 0.01, high: 10.0, log: true}
+        model__reg_alpha: {type: float, low: 0.001, high: 10.0, log: true}
+        model__gamma: {type: float, low: 0.0, high: 5.0}
     regression:
+      adaboost:   # model__regressor__ because log1p wraps the model
+        model__regressor__estimator__max_depth: {type: int, low: 2, high: 8}
+        model__regressor__n_estimators: {type: int, low: 25, high: 400, log: true}
+        model__regressor__learning_rate: {type: float, low: 0.01, high: 1.0, log: true}
+        model__regressor__loss: {type: categorical, choices: [linear, square, exponential]}
       random_forest:
-        model__max_depth: {type: int, low: 3, high: 20}
-        model__min_samples_leaf: {type: int, low: 5, high: 200, log: true}
-        model__max_features: {type: categorical, choices: [sqrt, 0.3, 0.5, 1.0]}    
+        model__regressor__max_depth: {type: int, low: 3, high: 20}
+        model__regressor__min_samples_leaf: {type: int, low: 5, high: 200, log: true}
+        model__regressor__max_features: {type: categorical, choices: [sqrt, 0.3, 0.5, 1.0]}
+      xgboost:    # same ranges as for classification
+        model__regressor__n_estimators: {type: int, low: 50, high: 600, log: true}
+        model__regressor__learning_rate: {type: float, low: 0.01, high: 0.3, log: true}
+        model__regressor__max_depth: {type: int, low: 1, high: 8}
+        model__regressor__min_child_weight: {type: float, low: 1.0, high: 50.0, log: true}
+        model__regressor__subsample: {type: float, low: 0.5, high: 1.0}
+        model__regressor__colsample_bytree: {type: float, low: 0.5, high: 1.0}
+        model__regressor__reg_lambda: {type: float, low: 0.01, high: 10.0, log: true}
+        model__regressor__reg_alpha: {type: float, low: 0.001, high: 10.0, log: true}
+        model__regressor__gamma: {type: float, low: 0.0, high: 5.0}
 
+# every run of main.py: one row per task on the scoreboard (on GitHub), full report in results_dir
+output:
+  results_dir: results
+  scoreboard: results/runs.csv
+  
+# final models and predictions (python train.py, then python predict.py)
+deployment:
+  model_file: models/final_models.joblib
+  submission_file: results/submission.csv           # Kaggle: ID, repeat_purchase_90d
+  regression_file: results/regression_predictions.csv
+          
 # customer columns joined from clientes.csv
 clients:
   columns: [country_or_region, commercial_region, island, municipality, customer_since_year]

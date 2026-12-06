@@ -1,7 +1,5 @@
-"""
-Data diagnostics for the EDA: each function finds one kind of problem and returns a table.
-Nothing here changes the data. The cleaning decisions are made from these results.
-"""
+"""EDA checks. Each function returns a table and never changes the data."""
+
 import numpy as np
 import pandas as pd
 from scipy.stats import chi2_contingency
@@ -30,7 +28,7 @@ def duplicate_rows(df: pd.DataFrame, id_column: str, key_columns: list) -> dict:
 
 
 def domain_rule_violations(df: pd.DataFrame, validity_rules: dict) -> pd.DataFrame:
-    """Values outside the valid range for each column. One True/False column per rule: True where the row breaks it."""
+    """True where a value breaks its [min, max] rule, one column per rule."""
     broken = pd.DataFrame(False, index=df.index, columns=[c for c in validity_rules if c in df.columns])
     for col in broken.columns:
         low, high = validity_rules[col]
@@ -85,9 +83,7 @@ def consistency_violations(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def first_purchase_history(df: pd.DataFrame) -> pd.DataFrame:
-    """
-    Missing history in first purchases vs. other purchases
-    """
+    """Missing history in first purchases vs the rest."""
     first = df[df["prior_purchase_count"] == 0]
     history = [c for c in df.columns if c.startswith("prior_") or c.startswith("days_since")]
     return pd.DataFrame({
@@ -122,7 +118,7 @@ def cramers_v(table: pd.DataFrame) -> float:
 
 
 def missingness_verdict(max_v: float) -> str:
-    """Thresholds from the class notebook. Only the listed columns are tested, so a weak link doesn't prove MCAR."""
+    """Thresholds from the class notebook. A weak link doesn't prove MCAR."""
     if max_v >= 0.2:
         return "linked to an observed column (MAR)"
     if max_v >= 0.1:
@@ -131,7 +127,7 @@ def missingness_verdict(max_v: float) -> str:
 
 
 def missingness_mechanism(df: pd.DataFrame, columns: list, predictors: list) -> pd.DataFrame:
-    """Chi-square and Cramer's V between missingness and each predictor (is missingness linked to other columns?)."""    
+    """Chi-square and Cramer's V between each column's missingness and the predictors."""  
     rows = []
     for col in columns:
         missing = df[col].isna()
@@ -203,7 +199,7 @@ def category_shift(train: pd.DataFrame, test: pd.DataFrame, columns: list) -> pd
 
 
 def outlier_summary(df: pd.DataFrame, columns: list, fence: float = 3.0) -> pd.DataFrame:
-    """Values beyond Q3 + fence * IQR (or below Q1 - fence * IQR), and how far the maximum is from the 99th percentile."""
+    """IQR outliers per column, and how far the max is from the 99th percentile."""
     rows = {}
     for col in columns:
         values = df[col].dropna()

@@ -5,3 +5,5 @@
 *.txt text eol=lf
 *.ipynb text eol=lf
 *.csv -text
+# keep the rows added by both branches
+results/runs.csv merge=union
