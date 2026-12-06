@@ -3,12 +3,9 @@ import numpy as np
 from sklearn.base import BaseEstimator
 from sklearn.compose import TransformedTargetRegressor
 from sklearn.dummy import DummyClassifier, DummyRegressor
-from sklearn.ensemble import (
-    AdaBoostClassifier, AdaBoostRegressor, GradientBoostingClassifier, GradientBoostingRegressor,
-    RandomForestClassifier, RandomForestRegressor,
-)
+from sklearn.ensemble import AdaBoostClassifier, AdaBoostRegressor, GradientBoostingClassifier, GradientBoostingRegressor, RandomForestClassifier, RandomForestRegressor
 from sklearn.feature_selection import SelectorMixin
-from sklearn.linear_model import Lasso, LogisticRegression
+from sklearn.linear_model import LogisticRegression, Lasso
 from sklearn.pipeline import Pipeline
 from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 from xgboost import XGBClassifier, XGBRegressor
@@ -29,11 +26,13 @@ _MODELS = {
         "dummy": DummyClassifier,
         "adaboost": adaboost_classifier,
         "xgboost": XGBClassifier,
+        "random_forest": RandomForestClassifier,
     },
     "regression": {
         "dummy": DummyRegressor,
         "adaboost": adaboost_regressor,
         "xgboost": XGBRegressor,
+        "random_forest": RandomForestRegressor,
     },
 }
 

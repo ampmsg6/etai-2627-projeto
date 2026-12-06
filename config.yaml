@@ -77,6 +77,13 @@ models:
   # xgboost, to swap in for either task (course defaults; regression keeps target_transform: log1p):
   #   type: xgboost
   #   params: {n_estimators: 300, learning_rate: 0.05, max_depth: 4, random_state: 42, n_jobs: -1}
+  # adaboost, to swap in for either task (course defaults; regression keeps target_transform: log1p):
+  #   regression defaults; classification uses max_depth: 1, learning_rate: 1.0
+  #   type: adaboost
+  #   params: {max_depth: 3, n_estimators: 200, learning_rate: 0.1, random_state: 42}
+  # random forest, to swap in for either task (regression: remove target_transform, raw spend gave lower RMSE):
+  #   type: random_forest
+  #   params: {n_estimators: 300, random_state: 42, n_jobs: -1}
 
 # learned step between preprocessing and the model (VoteSelector):
 # keeps the features chosen by at least min_votes of 3 models (forest, boosting, L1)
@@ -99,6 +106,11 @@ tuning:
         model__estimator__max_depth: {type: int, low: 1, high: 8}
         model__n_estimators: {type: int, low: 25, high: 400, log: true}
         model__learning_rate: {type: float, low: 0.01, high: 1.0, log: true}
+      random_forest: 
+        model__max_depth: {type: int, low: 3, high: 20}
+        model__min_samples_leaf: {type: int, low: 5, high: 200, log: true}
+        model__max_features: {type: categorical, choices: [sqrt, 0.3, 0.5]}
+        model__class_weight: {type: categorical, choices: [balanced, null]}
       xgboost:    # ranges from the course config
         model__n_estimators: {type: int, low: 50, high: 600, log: true}
         model__learning_rate: {type: float, low: 0.01, high: 0.3, log: true}
@@ -115,6 +127,10 @@ tuning:
         model__regressor__n_estimators: {type: int, low: 25, high: 400, log: true}
         model__regressor__learning_rate: {type: float, low: 0.01, high: 1.0, log: true}
         model__regressor__loss: {type: categorical, choices: [linear, square, exponential]}
+      random_forest: # no regressor__: RF runs on the raw spend (lower RMSE than log1p), so remove target_transform when using it
+        model__max_depth: {type: int, low: 3, high: 20}
+        model__min_samples_leaf: {type: int, low: 5, high: 200, log: true}
+        model__max_features: {type: categorical, choices: [sqrt, 0.3, 0.5, 1.0]}
       xgboost:    # same ranges as for classification
         model__regressor__n_estimators: {type: int, low: 50, high: 600, log: true}
         model__regressor__learning_rate: {type: float, low: 0.01, high: 0.3, log: true}
@@ -125,6 +141,7 @@ tuning:
         model__regressor__reg_lambda: {type: float, low: 0.01, high: 10.0, log: true}
         model__regressor__reg_alpha: {type: float, low: 0.001, high: 10.0, log: true}
         model__regressor__gamma: {type: float, low: 0.0, high: 5.0}
+
 # every run of main.py: one row per task on the scoreboard (on GitHub), full report in results_dir
 output:
   results_dir: results
