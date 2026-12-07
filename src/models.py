@@ -45,7 +45,7 @@ def build_model(model_config: dict, task: str):
     if model_type not in _MODELS[task]:
         raise ValueError(f"Unknown {task} model: {model_type}. Options: {list(_MODELS[task])}")
     model = _MODELS[task][model_type](**params)
-    # spend is right-skewed (skew 3.0): the model learns log(1 + spend) and predicts back in euros
+    # spend is right-skewed (skew 2.7): the model learns log(1 + spend) and predicts back in euros
     if model_config.get("target_transform") == "log1p":
         model = TransformedTargetRegressor(regressor=model, func=np.log1p, inverse_func=np.expm1)
     return model

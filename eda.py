@@ -14,7 +14,7 @@ import pandas as pd
 from src.data import PROJECT_ROOT, load_config, load_data
 from src.data_diagnostics import (
     categorical_summary,
-    category_shift, 
+    category_shift,
     category_variants,
     consistency_violations,
     domain_rule_report,
@@ -24,7 +24,7 @@ from src.data_diagnostics import (
     first_purchase_history,
     missing_values,
     missingness_mechanism,
-    outlier_summary, 
+    outlier_summary,
     target_correlations,
     variance_inflation,
 )
@@ -56,6 +56,12 @@ def main():
         df[date] = pd.to_datetime(df[date], errors="coerce")
     not_attributes = [id_col, customer, clf, reg]
 
+    # sections that look at the targets use only the rows before the holdout (same cut as src/validation.py),
+    # so nothing about the holdout's targets can influence a decision
+    validation = config["validation"]
+    holdout_start = train[date].max() - pd.DateOffset(months=validation["holdout_months"])
+    seen = train[train[date] <= holdout_start - pd.Timedelta(days=validation["gap_days"])]
+
     # 1. overview
     report = section("1. Overview (rows, columns)", pd.DataFrame(
         {name: df.shape for name, df in tables.items()}, index=["rows", "columns"]).T)
@@ -85,7 +91,7 @@ def main():
     # 3. duplicates
     report += section("3. Duplicates (train, without the empty rows)",
                       pd.Series(duplicate_rows(train[~empty], id_col, [customer, date])))
-    
+
     # 4. invalid values
     rules = config["cleaning"]["validity_rules"]
     report += section("4. Domain rule violations (train)", domain_rule_report(train, rules))
@@ -95,14 +101,12 @@ def main():
     report += section("5. Consistency rules between columns (train)", consistency_violations(train).sum())
     report += section("Consistency rules between columns (test)", consistency_violations(test).sum())
 
-    
-    loss = consistency_violations(train)["Custo > Total Liquido (sold at a loss)"]
-    report += section("Rows sold at a loss: repeat rate vs the other rows (train)", pd.Series({
+    loss = consistency_violations(seen)["Custo > Total Liquido (sold at a loss)"]
+    report += section("Rows sold at a loss: repeat rate vs the other rows (rows before the holdout)", pd.Series({
         "rows sold at a loss": int(loss.sum()),
-        "repeat rate, sold at a loss": train.loc[loss, clf].mean(),
-        "repeat rate, other rows": train.loc[~loss & ~empty, clf].mean(),
+        "repeat rate, sold at a loss": seen.loc[loss, clf].mean(),
+        "repeat rate, other rows": seen.loc[~loss, clf].mean(),
     }).round(3))
-    
 
     # 6. multicollinearity, only on rows without invalid values
     numeric_attributes = [c for c in train.select_dtypes("number").columns if c not in not_attributes]
@@ -116,17 +120,16 @@ def main():
                       pairs[pairs["pearson"].abs() >= 0.9].sort_values("pearson", ascending=False).round(3))
     report += section("Variance inflation factor (VIF > 10 = strong multicollinearity, inf = exact combination)",
                       variance_inflation(valid, numeric_attributes).round(1))
-    
+
     report += section("Outliers (train, rows breaking no rule)", outlier_summary(valid, numeric_attributes))
-   
 
     # 7. categorical columns
     report += section("7. Categorical columns", categorical_summary(
         train, test, eda["categorical_columns"], eda["rare_category_count"]))
-    
+
     report += section("Train vs test: categories not seen in train", category_shift(
         train, test, eda["categorical_columns"]))
-    
+
     report += section("Category spelling and placeholders (train + test)", category_variants(
         pd.concat([train, test]), eda["categorical_columns"], eda["placeholder_tokens"]))
     clientes_text = [c for c in clientes.columns if not pd.api.types.is_numeric_dtype(clientes[c])]
@@ -137,14 +140,14 @@ def main():
     report += section("8. Date range", pd.DataFrame(
         {"first": [train[date].min(), test[date].min()], "last": [train[date].max(), test[date].max()]},
         index=["train", "test"]))
-    by_year = train.groupby(train[date].dt.year.astype("Int64"))
+    by_year = seen.groupby(seen[date].dt.year.astype("Int64"))
     yearly = pd.DataFrame({
         "purchases": by_year[clf].count(),
         "repeat rate": by_year[clf].mean(),
         f"mean {reg} (returned)": by_year[reg].mean(),
         f"median {reg} (returned)": by_year[reg].median(),
     })
-    report += section("Purchases, repeat rate and spend per year (train)", yearly.round(2))
+    report += section("Purchases, repeat rate and spend per year (rows before the holdout)", yearly.round(2))
 
     # purchases per customer
     per_customer = train[~empty].groupby(customer).size()
@@ -159,25 +162,26 @@ def main():
     report += section("Customers by number of purchases (train)", bins.value_counts().sort_index().rename("customers"))
 
     # 9. targets
-    report += section(f"9. Classification target: {clf}", train[clf].value_counts(normalize=True).round(3))
-    agreement = pd.crosstab(train[clf], train[reg].notna().map({True: "spend known", False: "spend missing"}))
+    report += section(f"9. Classification target: {clf} (rows before the holdout: {len(seen)})",
+                      seen[clf].value_counts(normalize=True).round(3))
+    agreement = pd.crosstab(seen[clf], seen[reg].notna().map({True: "spend known", False: "spend missing"}))
     report += section(f"Targets agree with each other? ({clf} vs {reg})", agreement)
-    spend = train[reg].dropna()
+    spend = seen[reg].dropna()
     report += section(f"Regression target: {reg} (customers who returned)", spend.describe().round(2))
     report += section("Skewness of the spend: raw vs log1p",
                       pd.Series({"raw": spend.skew(), "log1p": np.log1p(spend).skew()}).round(2))
-    report += section(f"Spearman correlation with {clf} (train)",
-                      target_correlations(train[~empty], clf, not_attributes).round(3))
+    report += section(f"Spearman correlation with {clf} (rows before the holdout)",
+                      target_correlations(seen, clf, not_attributes).round(3))
     report += section(f"Spearman correlation with {reg} (customers who returned)",
-                      target_correlations(train[train[reg].notna()], reg, not_attributes).round(3))
+                      target_correlations(seen[seen[reg].notna()], reg, not_attributes).round(3))
 
     # 10. random_noise
-    noise = train["random_noise"]
+    noise = seen["random_noise"]
     report += section("10. random_noise vs the targets", pd.Series({
-        f"Spearman with {clf}": noise.corr(train[clf], method="spearman"),
-        f"Spearman with {reg}": noise.corr(train[reg], method="spearman"),
-        "mean when target = 0": noise[train[clf] == 0].mean(),
-        "mean when target = 1": noise[train[clf] == 1].mean(),
+        f"Spearman with {clf}": noise.corr(seen[clf], method="spearman"),
+        f"Spearman with {reg}": noise.corr(seen[reg], method="spearman"),
+        "mean when target = 0": noise[seen[clf] == 0].mean(),
+        "mean when target = 1": noise[seen[clf] == 1].mean(),
     }).round(3))
 
     # 11. clientes.csv
@@ -192,8 +196,8 @@ def main():
     save_figure(fig, out_dir / "missing_values.png")
 
     fig, axes = plt.subplots(1, 2, figsize=(11, 4))
-    train[clf].value_counts().sort_index().plot.bar(ax=axes[0], title=f"{clf}", rot=0)
-    train.set_index(date)[clf].resample("QE").mean().plot(ax=axes[1], title="90-day repeat rate per quarter")
+    seen[clf].value_counts().sort_index().plot.bar(ax=axes[0], title=f"{clf}", rot=0)
+    seen.set_index(date)[clf].resample("QE").mean().plot(ax=axes[1], title="90-day repeat rate per quarter")
     save_figure(fig, out_dir / "classification_target.png")
 
     fig, axes = plt.subplots(1, 2, figsize=(11, 4))
@@ -202,14 +206,14 @@ def main():
     save_figure(fig, out_dir / "regression_target.png")
 
     fig, ax = plt.subplots(figsize=(7, 4))
-    for value, group in train.groupby(clf)["random_noise"]:
+    for value, group in seen.groupby(clf)["random_noise"]:
         group.plot.hist(bins=40, alpha=0.5, ax=ax, label=f"{clf} = {value}")
     ax.set_title("random_noise by classification target")
     ax.legend()
     save_figure(fig, out_dir / "random_noise.png")
 
     fig, ax = plt.subplots(figsize=(8, 8))
-    target_correlations(train[~empty], clf, not_attributes).plot.barh(
+    target_correlations(seen, clf, not_attributes).plot.barh(
         ax=ax, title=f"Spearman correlation with {clf}")
     save_figure(fig, out_dir / "correlations_classification.png")
 
