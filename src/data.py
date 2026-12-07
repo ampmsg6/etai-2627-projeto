@@ -23,11 +23,11 @@ def load_data() -> dict[str, pd.DataFrame]:
 
     return {name: pd.read_csv(path) for name, path in paths.items()}
 
-def load_processed() -> dict[str, pd.DataFrame]:
+def load_processed(names=("train", "test"), config: dict | None = None) -> dict[str, pd.DataFrame]:
     """Cleaned train and test, saved by prepare_data.py."""
-    config = load_config()
+    config = load_config() if config is None else config
     folder = PROJECT_ROOT / config["processed"]["dir"]
-    paths = {"train": folder / config["processed"]["train"], "test": folder / config["processed"]["test"]}
+    paths = {name: folder / config["processed"][name] for name in names}
 
     missing = [path.name for path in paths.values() if not path.is_file()]
     if missing:

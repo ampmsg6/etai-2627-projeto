@@ -35,6 +35,38 @@ Run from the project root, in this order.
 
 All settings (cleaning rules, validation, preprocessing, models) are in `config.yaml`.
 
+Evaluate one model with the shared pipeline:
+
+```bash
+python main.py --task classification --model decision_tree
+python main.py --task classification --model logistic_regression
+python main.py --task regression --model decision_tree
+```
+
+Each run records its scores in `results/runs.csv` and writes the full report to `results/run_<run>.txt`. Add `--holdout` for the final holdout check.
+
+`--model` selects settings from `models.options` for that run. `train.py` uses the active `models.classification` and `models.regression` settings. Use `--classifier` and `--regressor` to override those choices for final training.
+
+Choose the models on the development folds, then evaluate the selected classifier once on the holdout before fitting the final models:
+
+```bash
+python main.py --task classification --model logistic_regression --holdout
+python train.py --classifier logistic_regression --regressor decision_tree
+python predict.py
+```
+
+`predict.py` writes `results/submission.csv` with `ID` and `repeat_purchase_90d` predictions. The run report contains the holdout metrics.
+
+To keep a submission for each classifier, run the Logistic Regression steps above, then:
+
+```bash
+python predict.py --submission-file results/submission_logistic_regression.csv --regression-file results/regression_predictions_logistic_regression.csv
+python train.py --classifier decision_tree --regressor decision_tree --model-file models/decision_tree_models.joblib
+python predict.py --model-file models/decision_tree_models.joblib --submission-file results/submission_decision_tree.csv --regression-file results/regression_predictions_decision_tree.csv
+```
+
+Upload each classification CSV as a separate Kaggle submission.
+
 ## Project structure
 
 ```text

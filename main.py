@@ -1,5 +1,6 @@
 """Trains and evaluates the models set in config.yaml. Run with: python main.py"""
 
+import argparse
 import hashlib
 import shutil
 import tempfile
@@ -19,8 +20,22 @@ from src.validation import get_splits
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--task", choices=("classification", "regression"))
+    parser.add_argument("--model", help="Model from models.options in config.yaml; requires --task.")
+    parser.add_argument("--holdout", action="store_true", help="Evaluate the reserved holdout for the final check.")
+    args = parser.parse_args()
     config = load_config()
-    train = load_processed()["train"]
+    np.random.seed(config["seed"])
+    if args.model:
+        if args.task is None:
+            parser.error("--model requires --task.")
+        options = config["models"].get("options", {}).get(args.task, {})
+        if args.model in options:
+            config["models"][args.task] = options[args.model]
+        elif args.model != config["models"][args.task]["type"]:
+            parser.error(f"Unknown {args.task} model: {args.model}. Options: {list(options)}")
+    train = load_processed(names=("train",))["train"]
 
     X, y_clf, y_reg = split_features_target(train, config)
     (holdout_train, holdout_valid), folds = get_splits(train[config["eda"]["date_column"]], config)
@@ -44,7 +59,10 @@ def main():
         print(text)
         report.append(str(text))
 
-    for task, y in [("classification", y_clf), ("regression", y_reg)]:
+    tasks = {"classification": y_clf, "regression": y_reg}
+    if args.task:
+        tasks = {args.task: tasks[args.task]}
+    for task, y in tasks.items():
         pipeline, study = tuned_pipeline(config, X, y, folds, task, memory=cache_dir)
         model_name = config["models"][task]["type"]
         metric = validation["selection_metric"][task]
@@ -80,8 +98,10 @@ def main():
             show(f"\nF1 threshold chosen on the validation folds: {threshold:.3f}")
 
         # holdout: final check of the chosen model, never used to choose
-        holdout = evaluate_holdout(pipeline, X, y, holdout_train, holdout_valid, task, threshold)
-        holdout_floor = evaluate_holdout(floor, X, y, holdout_train, holdout_valid, task)
+        holdout = holdout_floor = None
+        if args.holdout:
+            holdout = evaluate_holdout(pipeline, X, y, holdout_train, holdout_valid, task, threshold)
+            holdout_floor = evaluate_holdout(floor, X, y, holdout_train, holdout_valid, task)
 
         # the terminal gets a summary; the per-fold tables are in the report
         print(f"\n{task}: {model_name} vs dummy floor")
@@ -91,10 +111,11 @@ def main():
         if nested is not None:
             print(f"optimism check on {metric}: the tuner believed {nested['summary'].loc['inner_best', 'mean']:.3f}, "
                   f"the outer folds gave {cv['summary'].loc[metric, 'mean']:.3f}")
-        show("\nholdout:")
-        show(pd.DataFrame({model_name: holdout["metrics"], "floor": holdout_floor["metrics"]}).round(3).to_string())
-        if task == "classification":
-            report.append(f"\nHoldout classification report:\n{holdout['report']}\n{holdout['confusion_matrix'].to_string()}")
+        if holdout is not None:
+            show("\nholdout:")
+            show(pd.DataFrame({model_name: holdout["metrics"], "floor": holdout_floor["metrics"]}).round(3).to_string())
+            if task == "classification":
+                report.append(f"\nHoldout classification report:\n{holdout['report']}\n{holdout['confusion_matrix'].to_string()}")
 
         # one row on the scoreboard, with the score of each fold
         fold_scores = cv["fold_scores"][metric]
@@ -112,7 +133,7 @@ def main():
             "untuned": untuned["summary"].loc[metric, "mean"],
             "floor": cv_floor["summary"].loc[metric, "mean"],
             **{f"fold_{fold}": score for fold, score in fold_scores.items()},
-            "holdout": holdout["metrics"][metric],
+            "holdout": holdout["metrics"][metric] if holdout is not None else np.nan,
             # used by corrected_paired_test
             "test_train_ratio": float(np.mean([known[v].sum() / known[t].sum() for t, v in folds])),
         })
@@ -121,14 +142,17 @@ def main():
 
     # the runs on the same data and folds, best first
     runs = pd.read_csv(scoreboard, dtype={"run": str})
-    for task in ("classification", "regression"):
+    for task in tasks:
         same = runs[(runs["task"] == task) & (runs["setup"] == setup)]
         best_first = same.sort_values("mean", ascending=same["metric"].iloc[0] in ("rmse", "mae"))
         show(f"\nscoreboard, {task} ({same['metric'].iloc[0]}), best first:")
-        show(best_first[["run", "model", "tuned", "imputer", "feature_selection", "mean", "std", "untuned", "floor", "holdout"]]
+        columns = ["run", "model", "tuned", "imputer", "feature_selection", "mean", "std", "untuned", "floor"]
+        if args.holdout:
+            columns.append("holdout")
+        show(best_first[columns]
              .to_string(index=False, float_format=lambda v: f"{v:.3f}"))
 
-    path = save_run(PROJECT_ROOT / config["output"]["results_dir"], run, config, "\n".join(report))
+    path = save_run(PROJECT_ROOT / config["output"]["results_dir"], run, config, "\n".join(report), tasks=tuple(tasks))
     print(f"\nScoreboard: {scoreboard}\nFull report: {path}")
 
 
