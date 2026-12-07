@@ -85,6 +85,34 @@ models:
   #   type: random_forest
   #   params: {n_estimators: 300, random_state: 42, n_jobs: -1}
 
+  # main.py --task classification --model decision_tree (or logistic_regression)
+  options:
+    classification:
+      decision_tree:
+        type: decision_tree
+        params: {criterion: gini, max_depth: null, min_samples_leaf: 1, class_weight: null, random_state: 42}
+      logistic_regression:
+        type: logistic_regression
+        params: {solver: liblinear, max_iter: 2000, class_weight: null, random_state: 42}
+      random_forest:
+        type: random_forest
+        params: {n_estimators: 300, random_state: 42, n_jobs: -1}
+      xgboost:
+        type: xgboost
+        params: {n_estimators: 300, learning_rate: 0.05, max_depth: 4, random_state: 42, n_jobs: -1}
+    regression:
+      decision_tree:
+        type: decision_tree
+        params: {random_state: 42}
+        target_transform: log1p
+      random_forest:
+        type: random_forest
+        params: {n_estimators: 300, random_state: 42, n_jobs: -1}
+      xgboost:
+        type: xgboost
+        params: {n_estimators: 300, learning_rate: 0.05, max_depth: 4, random_state: 42, n_jobs: -1}
+        target_transform: log1p
+
 # learned step between preprocessing and the model (VoteSelector):
 # keeps the features chosen by at least min_votes of 3 models (forest, boosting, L1)
 feature_selection:
@@ -102,6 +130,14 @@ tuning:
   # ranges from the course config; keys are pipeline parameter names
   search_spaces:
     classification:
+      decision_tree:
+        model__max_depth: {type: int, low: 1, high: 20}
+        model__min_samples_leaf: {type: int, low: 1, high: 200, log: true}
+        model__criterion: {type: categorical, choices: [gini, entropy]}
+        model__class_weight: {type: categorical, choices: [null, balanced]}
+      logistic_regression:
+        model__C: {type: float, low: 0.0001, high: 100, log: true}
+        model__class_weight: {type: categorical, choices: [null, balanced]}
       adaboost:
         model__estimator__max_depth: {type: int, low: 1, high: 8}
         model__n_estimators: {type: int, low: 25, high: 400, log: true}
@@ -122,6 +158,9 @@ tuning:
         model__reg_alpha: {type: float, low: 0.001, high: 10.0, log: true}
         model__gamma: {type: float, low: 0.0, high: 5.0}
     regression:
+      decision_tree:
+        model__regressor__max_depth: {type: int, low: 1, high: 20}
+        model__regressor__min_samples_leaf: {type: int, low: 1, high: 200, log: true}
       adaboost:   # model__regressor__ because log1p wraps the model
         model__regressor__estimator__max_depth: {type: int, low: 2, high: 8}
         model__regressor__n_estimators: {type: int, low: 25, high: 400, log: true}

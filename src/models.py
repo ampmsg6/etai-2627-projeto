@@ -24,12 +24,15 @@ def adaboost_regressor(max_depth: int = 3, **params):
 _MODELS = {
     "classification": {
         "dummy": DummyClassifier,
+        "decision_tree": DecisionTreeClassifier,
+        "logistic_regression": LogisticRegression,
         "adaboost": adaboost_classifier,
         "xgboost": XGBClassifier,
         "random_forest": RandomForestClassifier,
     },
     "regression": {
         "dummy": DummyRegressor,
+        "decision_tree": DecisionTreeRegressor,
         "adaboost": adaboost_regressor,
         "xgboost": XGBRegressor,
         "random_forest": RandomForestRegressor,

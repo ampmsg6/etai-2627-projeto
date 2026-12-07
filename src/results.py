@@ -1,5 +1,6 @@
 """Saves each run of main.py: one row per task on the scoreboard and the full report."""
 
+import csv
 from pathlib import Path
 
 import pandas as pd
@@ -7,14 +8,24 @@ import pandas as pd
 
 def save_scores(path: Path, row: dict) -> pd.DataFrame:
     """Adds one row to the scoreboard and returns all the rows."""
-    runs = pd.read_csv(path, dtype={"run": str}) if path.is_file() else pd.DataFrame()
-    runs = pd.concat([runs, pd.DataFrame([row])], ignore_index=True)
+    exists = path.is_file() and path.stat().st_size > 0
+    columns = list(row)
+    if exists:
+        with path.open(newline="", encoding="utf-8") as file:
+            columns = next(csv.reader(file))
+        if set(row) != set(columns):
+            raise ValueError("The scoreboard columns do not match the run fields.")
     path.parent.mkdir(parents=True, exist_ok=True)
-    runs.to_csv(path, index=False)
-    return runs
+    with path.open("a", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(file, fieldnames=columns, lineterminator="\n")
+        if not exists:
+            writer.writeheader()
+        writer.writerow({key: "" if pd.isna(value) else value for key, value in row.items()})
+    return pd.read_csv(path, dtype={"run": str})
 
 
-def save_run(results_dir: Path, run: str, config: dict, report_text: str) -> Path:
+def save_run(results_dir: Path, run: str, config: dict, report_text: str,
+             tasks=("classification", "regression")) -> Path:
     """Writes the settings and the full report to results/run_<run>.txt."""
     models, prep = config["models"], config["preprocessing"]
     validation, tuning = config["validation"], config["tuning"]
@@ -23,12 +34,15 @@ def save_run(results_dir: Path, run: str, config: dict, report_text: str) -> Pat
     tuning_line = (f"Optuna (TPE), {tuning['n_trials']} trials, nested CV with "
                    f"{tuning['n_inner_splits']} inner time folds" if tuning["enabled"] else "off")
     selection_line = (f"VoteSelector, min_votes={selection['min_votes']}" if selection.get("enabled") else "off")
+    model_lines = "".join(
+        f"{task.capitalize()} model: {models[task]['type']}  params={models[task].get('params')}"
+        + (f"  target_transform={models[task].get('target_transform')}" if task == "regression" else "")
+        + "\n" for task in tasks
+    )
     header = (
         f"Run: {run}\n"
-        f"Classification model: {models['classification']['type']}  params={models['classification'].get('params')}\n"
-        f"Regression model: {models['regression']['type']}  params={models['regression'].get('params')}  "
-        f"target_transform={models['regression'].get('target_transform')}\n"
-        f"Preprocessing: encoder={prep['encoder']}  scaler={prep['scaler']}  "
+        + model_lines
+        + f"Preprocessing: encoder={prep['encoder']}  scaler={prep['scaler']}  "
         f"numeric imputer={prep['imputation']['numeric_strategy']}  outliers={prep['outliers']['method']}\n"
         f"Validation: {validation['n_splits']} time folds of {validation['block_months']} months, "
         f"gap {validation['gap_days']} days, holdout {validation['holdout_months']} months  "

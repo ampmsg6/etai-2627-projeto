@@ -4,6 +4,8 @@ Writes the Kaggle submission (ID, repeat_purchase_90d) and the spend predictions
 (ID, repeat_purchase_90d, spend_next_90d) for the purchases predicted to return.
 """
 
+import argparse
+
 import joblib
 import pandas as pd
 
@@ -22,10 +24,17 @@ def predict(models: dict, X: pd.DataFrame) -> pd.DataFrame:
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model-file", help="Override the saved model path.")
+    parser.add_argument("--submission-file", help="Override the Kaggle submission path.")
+    parser.add_argument("--regression-file", help="Override the spend predictions path.")
+    args = parser.parse_args()
     config = load_config()
+    model_path = args.model_file or config["deployment"]["model_file"]
+    models = joblib.load(PROJECT_ROOT / model_path)
+    config = models.get("config", config)
     deployment = config["deployment"]
-    models = joblib.load(PROJECT_ROOT / deployment["model_file"])
-    test = load_processed()["test"]
+    test = load_processed(names=("test",), config=config)["test"]
     X, _, _ = split_features_target(test, config)
     result = predict(models, X)
 
@@ -40,7 +49,12 @@ def main():
         raise ValueError("The submission does not have exactly the IDs of test.csv.")
 
     out = {name: PROJECT_ROOT / deployment[name] for name in ("submission_file", "regression_file")}
+    if args.submission_file:
+        out["submission_file"] = PROJECT_ROOT / args.submission_file
+    if args.regression_file:
+        out["regression_file"] = PROJECT_ROOT / args.regression_file
     out["submission_file"].parent.mkdir(parents=True, exist_ok=True)
+    out["regression_file"].parent.mkdir(parents=True, exist_ok=True)
     submission.to_csv(out["submission_file"], index=False)
     regression.to_csv(out["regression_file"], index=False)
     print(f"{len(submission)} predictions, {submission[clf].mean():.1%} predicted to return")

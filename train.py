@@ -1,9 +1,11 @@
 """Trains the final models on all of train.csv and saves them. Run with: python train.py"""
 
+import argparse
 import shutil
 import tempfile
 
 import joblib
+import numpy as np
 
 from src.data import PROJECT_ROOT, load_config, load_processed
 from src.evaluate import tune_threshold
@@ -13,8 +15,24 @@ from src.validation import get_splits
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--classifier", help="Classification model from models.options in config.yaml.")
+    parser.add_argument("--regressor", help="Regression model from models.options in config.yaml.")
+    parser.add_argument("--model-file", help="Override the saved model path.")
+    args = parser.parse_args()
     config = load_config()
-    train = load_processed()["train"]
+    np.random.seed(config["seed"])
+    for task, name in [("classification", args.classifier), ("regression", args.regressor)]:
+        if name is None:
+            continue
+        options = config["models"].get("options", {}).get(task, {})
+        if name in options:
+            config["models"][task] = options[name]
+        elif name != config["models"][task]["type"]:
+            parser.error(f"Unknown {task} model: {name}. Options: {list(options)}")
+    if args.model_file:
+        config["deployment"]["model_file"] = args.model_file
+    train = load_processed(names=("train",), config=config)["train"]
     X, y_clf, y_reg = split_features_target(train, config)
     _, folds = get_splits(train[config["eda"]["date_column"]], config)
     cache_dir = tempfile.mkdtemp(prefix="pipeline_cache_")
@@ -36,7 +54,7 @@ def main():
 
     path = PROJECT_ROOT / config["deployment"]["model_file"]
     path.parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump({"classifier": classifier, "threshold": threshold, "regressor": regressor}, path)
+    joblib.dump({"classifier": classifier, "threshold": threshold, "regressor": regressor, "config": config}, path)
     print(f"\nF1 threshold: {threshold:.3f}")
     print(f"Saved to {path}")
 
