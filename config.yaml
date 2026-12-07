@@ -195,3 +195,12 @@ eda:
   # checks if missing values are linked to these columns
   missingness_predictors: [payment_type, salesperson, commercial_zone, transport_method, warehouse,
                            document_series, purchase_year, is_first_purchase]
+
+# explanations of the saved models (python explain.py, after train.py)
+explain:
+  output_dir: results/explain
+  n_rows: 200           # training rows explained for the global plots
+  background_rows: 50   # Kernel SHAP: a feature left out takes the values of these rows
+  n_samples: 1000       # Kernel SHAP: coalitions sampled for each row
+  top_features: 5       # LIME: features kept in each explanation
+  random_state: 42
