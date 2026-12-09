@@ -47,6 +47,13 @@ def main():
     known = y_reg.notna()
     regressor.fit(X[known], y_reg[known])
 
+    # the features each final model receives after the selection
+    for task, model in [("classification", classifier), ("regression", regressor)]:
+        if "select" in model.named_steps:
+            names = model["select"].get_feature_names_out(model["preprocessing"].get_feature_names_out())
+            kept = [name.split("__", 1)[-1] for name in names]
+            print(f"\n{task}: {len(kept)} features kept (min_votes {model['select'].min_votes}): {', '.join(kept)}")
+            
     # the cache folder is deleted, so the saved pipelines must not point to it
     classifier.set_params(memory=None)
     regressor.set_params(memory=None)

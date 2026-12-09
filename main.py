@@ -120,13 +120,14 @@ def main():
         # one row on the scoreboard, with the score of each fold
         fold_scores = cv["fold_scores"][metric]
         known = y.notna().to_numpy()   # regression: rows with a known spend
-        selection = config.get("feature_selection", {})
         prep = config["preprocessing"]
         save_scores(scoreboard, {
             "run": run, "task": task, "setup": setup, "model": model_name, "tuned": study is not None,
             "encoder": prep["encoder"], "scaler": prep["scaler"],
             "imputer": prep["imputation"]["numeric_strategy"], "outliers": prep["outliers"]["method"],
-            "feature_selection": f"min_votes {selection['min_votes'][task]}" if selection.get("enabled") else "off",
+            # the min_votes the pipeline ended up with (tuned, or the config value)
+            "feature_selection": (f"min_votes {pipeline.get_params()['select__min_votes']}"
+                                  if "select" in pipeline.named_steps else "off"),
             "params": str(config["models"][task].get("params")),
             "tuned_params": str(study.best_params) if study is not None else "",
             "metric": metric, "mean": fold_scores.mean(), "std": fold_scores.std(),
