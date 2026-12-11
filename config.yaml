@@ -241,3 +241,9 @@ explain:
   n_samples: 1000       # Kernel SHAP: coalitions sampled for each row
   top_features: 5       # LIME: features kept in each explanation
   random_state: 42
+
+# open-ended section: can the predictions be trusted? (python analysis.py, after train.py)
+analysis:
+  output_dir: results/analysis
+  calibration_bins: 10    # bins of the reliability diagram (equal number of rows in each)
+  interval: [0.1, 0.9]    # spend interval: quantiles of the forest's tree predictions
