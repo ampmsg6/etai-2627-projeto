@@ -50,6 +50,11 @@ def main():
     validation = config["validation"]
     # runs are only comparable on the same data and folds; the fingerprint changes when the cleaning does
     fingerprint = hashlib.md5(pd.util.hash_pandas_object(train, index=False).to_numpy().tobytes()).hexdigest()[:8]
+    # the tuning is part of the setup too: a model tuned with fewer trials is not a fair comparison
+    tuning, selection = config["tuning"], config.get("feature_selection", {})
+    tuning_text = f"{tuning['n_trials']} trials" if tuning["enabled"] else "no tuning"
+    if selection.get("enabled") and selection.get("tune_min_votes"):
+        tuning_text += ", min_votes tuned"
     setup = (f"data {fingerprint} ({len(X)} rows), {validation['n_splits']} folds x {validation['block_months']} months, "
              f"gap {validation['gap_days']} days, holdout {validation['holdout_months']} months")
     report = []
@@ -64,7 +69,10 @@ def main():
         tasks = {args.task: tasks[args.task]}
     for task, y in tasks.items():
         pipeline, study = tuned_pipeline(config, X, y, folds, task, memory=cache_dir)
+        # the same model on log(1 + spend) is a different candidate, so it gets its own name
         model_name = config["models"][task]["type"]
+        if config["models"][task].get("target_transform") == "log1p":
+            model_name += "_log"
         metric = validation["selection_metric"][task]
 
         floor = build_pipeline(config, X, task, config["models"]["floor"][task])

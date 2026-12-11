@@ -68,12 +68,12 @@ models:
     classification: {type: dummy, params: {strategy: most_frequent}}
     regression: {type: dummy, params: {strategy: mean}}
   classification:
-    type: adaboost
-    params: {max_depth: 1, n_estimators: 200, learning_rate: 1.0, random_state: 42}  # same start as the course config
+    type: random_forest
+    params: {n_estimators: 300, random_state: 42, n_jobs: -1}  # same start as the course config
   regression:
-    type: adaboost
-    params: {max_depth: 3, n_estimators: 200, learning_rate: 0.1, random_state: 42}  # starting point, tuning decides
-    target_transform: log1p   # trains on log(1 + spend), predicts back in euros
+    type: random_forest
+    params: {n_estimators: 300, random_state: 42, n_jobs: -1}  # starting point, tuning decides
+    #target_transform: log1p   # trains on log(1 + spend), predicts back in euros
 
   # main.py --task classification --model decision_tree (or logistic_regression)
   options:
@@ -84,6 +84,9 @@ models:
       logistic_regression:
         type: logistic_regression
         params: {solver: liblinear, max_iter: 2000, class_weight: null, random_state: 42}
+      adaboost:
+        type: adaboost
+        params: {max_depth: 1, n_estimators: 200, learning_rate: 1.0, random_state: 42}
       random_forest:
         type: random_forest
         params: {n_estimators: 300, random_state: 42, n_jobs: -1}
@@ -94,6 +97,10 @@ models:
       decision_tree:
         type: decision_tree
         params: {random_state: 42}
+        target_transform: log1p
+      adaboost:
+        type: adaboost
+        params: {max_depth: 3, n_estimators: 200, learning_rate: 0.1, random_state: 42}
         target_transform: log1p
       random_forest:
         type: random_forest
@@ -116,7 +123,7 @@ feature_selection:
 # it repeats the whole tuning in every fold, so use ~5 trials while testing
 tuning:
   enabled: true
-  n_trials: 4
+  n_trials: 20
   n_inner_splits: 3        # nested CV: time folds inside each validation fold's training rows
   # ranges from the course config; keys are pipeline parameter names
   search_spaces:
