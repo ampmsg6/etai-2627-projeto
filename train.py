@@ -50,7 +50,10 @@ def main():
     # the features each final model receives after the selection
     for task, model in [("classification", classifier), ("regression", regressor)]:
         if "select" in model.named_steps:
-            names = model["select"].get_feature_names_out(model["preprocessing"].get_feature_names_out())
+            names = model["preprocessing"].get_feature_names_out()
+            if "anomaly" in model.named_steps:
+                names = model["anomaly"].get_feature_names_out(names)
+            names = model["select"].get_feature_names_out(names)
             kept = [name.split("__", 1)[-1] for name in names]
             print(f"\n{task}: {len(kept)} features kept (min_votes {model['select'].min_votes}): {', '.join(kept)}")
             

@@ -209,6 +209,10 @@ preprocessing:
     method: none          # none | clip
     lower: 0.01
     upper: 0.99
+  anomaly:
+    method: none          # none | isolation_forest | lof
+    n_neighbors: 20       # lof: larger than the largest group of identical rows
+    random_state: 42      # isolation_forest
   random_state: 42        # target encoder folds and model-based imputers
   imputation:
     numeric_strategy: median        # median | mean | knn | iterative | random_forest

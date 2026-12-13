@@ -56,7 +56,7 @@ def main():
     if selection.get("enabled") and selection.get("tune_min_votes"):
         tuning_text += ", min_votes tuned"
     setup = (f"data {fingerprint} ({len(X)} rows), {validation['n_splits']} folds x {validation['block_months']} months, "
-             f"gap {validation['gap_days']} days, holdout {validation['holdout_months']} months")
+             f"gap {validation['gap_days']} days, holdout {validation['holdout_months']} months, {tuning_text}")
     report = []
 
     def show(text=""):
@@ -132,7 +132,8 @@ def main():
         save_scores(scoreboard, {
             "run": run, "task": task, "setup": setup, "model": model_name, "tuned": study is not None,
             "encoder": prep["encoder"], "scaler": prep["scaler"],
-            "imputer": prep["imputation"]["numeric_strategy"], "outliers": prep["outliers"]["method"],
+            "imputer": prep["imputation"]["numeric_strategy"], "outliers": prep["outliers"]["method"] + (f", anomaly {prep['anomaly']['method']}"
+                                                        if prep.get("anomaly", {}).get("method", "none") != "none" else ""),
             # the min_votes the pipeline ended up with (tuned, or the config value)
             "feature_selection": (f"min_votes {pipeline.get_params()['select__min_votes']}"
                                   if "select" in pipeline.named_steps else "off"),

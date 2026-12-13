@@ -44,6 +44,7 @@ def save_run(results_dir: Path, run: str, config: dict, report_text: str,
         + model_lines
         + f"Preprocessing: encoder={prep['encoder']}  scaler={prep['scaler']}  "
         f"numeric imputer={prep['imputation']['numeric_strategy']}  outliers={prep['outliers']['method']}\n"
+        f"anomaly score={prep.get('anomaly', {}).get('method', 'none')}\n"
         f"Validation: {validation['n_splits']} time folds of {validation['block_months']} months, "
         f"gap {validation['gap_days']} days, holdout {validation['holdout_months']} months  "
         f"selection metric: {validation['selection_metric']}\n"

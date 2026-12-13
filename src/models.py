@@ -9,7 +9,7 @@ from sklearn.linear_model import LogisticRegression, Lasso
 from sklearn.pipeline import Pipeline
 from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 from xgboost import XGBClassifier, XGBRegressor
-from src.preprocessing import build_preprocessor, feature_columns
+from src.preprocessing import AnomalyScore, build_preprocessor, feature_columns
 
 def adaboost_classifier(max_depth: int = 1, **params):
     """AdaBoost over decision trees of depth max_depth (1 = stumps, as in class)."""
@@ -96,6 +96,11 @@ def build_pipeline(config: dict, X, task: str, model_config: dict | None = None,
 
     numeric, categorical, flags = feature_columns(X, config)
     steps = [("preprocessing", build_preprocessor(config["preprocessing"], numeric, categorical, flags))]
+    # optional anomaly score, right after preprocessing, so feature selection can keep it or drop it
+    anomaly = config["preprocessing"].get("anomaly", {})
+    if anomaly.get("method", "none") != "none" and model_config["type"] != "dummy":
+        steps.append(("anomaly", AnomalyScore(anomaly["method"], anomaly.get("n_neighbors", 20),
+                                              anomaly.get("random_state"))))
     # the dummy ignores the features, so it gets no selection step
     selection = config.get("feature_selection", {})
     if selection.get("enabled", False) and model_config["type"] != "dummy":

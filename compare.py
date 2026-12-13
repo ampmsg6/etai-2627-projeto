@@ -13,6 +13,8 @@ from src.data import PROJECT_ROOT, load_config
 from src.evaluate import corrected_paired_test
 
 LOWER_IS_BETTER = ("rmse", "mae")
+# preprocessing columns of runs.csv: runs of the same model that differ in one of them are different candidates
+PREPROCESSING = ("encoder", "scaler", "imputer", "outliers")
 
 
 def compare_task(runs: pd.DataFrame, task: str, setup: str | None = None, alpha: float = 0.05,
@@ -26,8 +28,12 @@ def compare_task(runs: pd.DataFrame, task: str, setup: str | None = None, alpha:
         raise ValueError(f"No {task} runs on the scoreboard" + (f" since {since}." if since else "."))
     # runs are only comparable on the same data, folds and tuning; by default, the setup of the latest run
     setup = setup or rows.sort_values("run")["setup"].iloc[-1]
-    rows = rows[rows["setup"] == setup]
-    # one row per model: its latest run
+    rows = rows[rows["setup"] == setup].copy()
+    # a candidate is a model with its preprocessing; the settings that differ between runs go in its name
+    varying = [c for c in PREPROCESSING if c in rows.columns and rows[c].astype(str).nunique() > 1]
+    rows["model"] = rows["model"] + rows[varying].astype(str).apply(
+        lambda r: f" [{', '.join(f'{c} {v}' for c, v in r.items())}]" if varying else "", axis=1)
+    # one row per candidate: its latest run
     rows = rows.sort_values("run").groupby("model").tail(1)
 
     metric = rows["metric"].iloc[0]
