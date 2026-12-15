@@ -203,7 +203,7 @@ preprocessing:
   # the gaps on first purchases are already covered by is_first_purchase
   mnar_indicator_sources: [prior_std_gap_days, prior_mean_gap_days, prior_std_purchase_value]
   scaler: robust          # none | standard | minmax | robust
-  encoder: onehot         # onehot | ordinal | target
+  encoder: target         # onehot | ordinal | target
   rare_category_count: 10 # onehot: categories with fewer rows are grouped
   outliers:
     method: none          # none | clip
