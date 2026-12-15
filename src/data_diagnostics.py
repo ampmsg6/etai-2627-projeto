@@ -118,7 +118,7 @@ def cramers_v(table: pd.DataFrame) -> float:
 
 
 def missingness_verdict(max_v: float) -> str:
-    """Thresholds from the class notebook. A weak link doesn't prove MCAR."""
+    """Thresholds from notebook 01_eda_introduction. A weak link doesn't prove MCAR."""
     if max_v >= 0.2:
         return "linked to an observed column (MAR)"
     if max_v >= 0.1:
@@ -151,7 +151,7 @@ def missingness_mechanism(df: pd.DataFrame, columns: list, predictors: list) -> 
 
 
 def variance_inflation(df: pd.DataFrame, columns: list) -> pd.Series:
-    """VIF = 1 / (1 - R^2), complete rows only."""
+    """VIF = 1 / (1 - R^2), complete rows only (notebook 01_eda_introduction)."""
     data = df[columns].dropna()
     vif = {}
     for col in columns:
