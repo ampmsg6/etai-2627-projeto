@@ -75,6 +75,28 @@ The JSON holds one purchase with the columns of `test.csv`. For a new customer t
 
 `analysis.py` asks whether the commercial team can trust the predictions: stability of the scores over time, calibration of the probabilities (Brier score and reliability diagram) and an interval for the spend from the trees of the forest.
 
+## Results
+
+All scores below come from the time-based validation; the holdout (last 12 months) was only used once, at the end.
+
+| | Classification | Regression |
+|---|---|---|
+| Final model | Random Forest | Random Forest (raw spend) |
+| Nested CV | ROC-AUC 0.793 ± 0.010 | RMSE 1916 |
+| Holdout | ROC-AUC 0.810, F1 0.788 | RMSE 1803, MAE 1092, R² 0.53 |
+| Kaggle (public F1) | 0.813 | |
+
+Random Forest and XGBoost are tied on the classification (corrected paired t-test, p = 0.49); only the decision tree is significantly worse. In the regression, the forest on the raw spend beat every model trained on log(1 + spend). The full comparison is in `results/model_comparison.csv`.
+
+**What drives the predictions.** Customers who bought often in the last year return; customers with a single purchase and long gaps between purchases do not. The spend follows the spend of the last year. Kernel SHAP and LIME agree on 4 to 5 of the top 5 features of every explained customer.
+
+**Can the commercial team trust it?** (`python analysis.py`)
+- The scores are stable over time: ROC-AUC between 0.78 and 0.81 in every period.
+- The probabilities can be read as percentages (Brier 0.18 to 0.19), but in recent periods they are a few points below the real repeat rate, which has been rising.
+- The interval between the 10th and 90th percentile of the trees covers only about 40% of the real spends, so it is not a prediction interval. Its width still ranks the predictions by reliability (Spearman 0.41 to 0.65 with the error).
+
+**How to use it.** Customers with a low probability of returning are the ones to target with incentives. Those predicted to return with a high spend are the ones to prioritise for retention. The threshold (0.381) was chosen for F1, so the tool flags more customers as returning than actually do; a team with a limited budget can rank by probability instead.
+
 ## Project structure
 
 ```text
