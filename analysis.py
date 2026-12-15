@@ -4,8 +4,7 @@ Can the commercial team trust the predictions? Run with: python analysis.py (aft
 Three checks of the final models, on out-of-sample predictions (validation folds and holdout):
 1. stability over time: are the scores similar in every period?
 2. calibration: when the model says 70%, do about 70% of those customers return?
-3. spend uncertainty: an interval from the forest's trees, how often the real spend falls inside,
-   and the same interval scaled on earlier periods to reach the target coverage (conformal prediction).
+3. spend uncertainty: an interval from the forest's trees, and how often the real spend falls inside.
 
 Writes analysis_report.txt and the figures to results/analysis/. Nothing here changes the models.
 """
@@ -19,7 +18,7 @@ import numpy as np
 
 from src.data import PROJECT_ROOT, load_config, load_processed
 from src.preprocessing import split_features_target
-from src.reliability import (calibration, classification_stability, conformal_intervals, out_of_sample,
+from src.reliability import (calibration, classification_stability, out_of_sample,
                              periods, regression_stability, spend_intervals)
 from src.validation import get_splits
 
@@ -85,17 +84,16 @@ def main():
 
     # 2. calibration of the probabilities
     calib = calibration(classifiers, X, y_clf, settings["calibration_bins"])
-    report.append(section("2. Calibration of the probabilities (lower Brier and ECE = more reliable)",
+    report.append(section("2. Calibration of the probabilities (lower Brier = more reliable)",
                           calib["table"]))
 
     fig, ax = plt.subplots(figsize=(5.5, 5.5))
     ax.plot([0, 1], [0, 1], color="grey", linestyle=":", label="perfect")
-    for key, label in [("curve_raw", "model"), ("curve_recalibrated", "recalibrated (earlier periods)")]:
-        observed, predicted = calib[key]
-        ax.plot(predicted, observed, marker="o", label=label)
+    observed, predicted = calib["curve"]
+    ax.plot(predicted, observed, marker="o", label="model")
     ax.set_xlabel("predicted probability of returning")
     ax.set_ylabel("observed share that returned")
-    ax.set_title("Reliability diagram (folds 2-4 and holdout)")
+    ax.set_title("Reliability diagram (folds and holdout)")
     ax.legend()
     save_figure(fig, out_dir / "calibration.png")
 
@@ -105,16 +103,11 @@ def main():
     report.append(section(f"3. Spend interval: quantiles {lower:.0%}-{upper:.0%} of the trees "
                           f"(coverage = share of real spends inside)", intervals["table"]))
 
-    target = upper - lower
-    conformal = conformal_intervals(regressors, X, y_reg, target)
-    report.append(section(f"3. Spend interval scaled on the earlier periods to cover {target:.0%} "
-                          "(normalised conformal prediction)", conformal["table"]))
-
-    points = conformal["points"]
+    points = intervals["points"]
     points = points[points["period"] == "holdout"].sort_values("prediction")
     fig, ax = plt.subplots(figsize=(9, 4.5))
     order = np.arange(len(points))
-    ax.fill_between(order, points["low"], points["high"], alpha=0.3, label=f"{target:.0%} interval (conformal)")
+    ax.fill_between(order, points["low"], points["high"], alpha=0.3, label=f"{lower:.0%}-{upper:.0%} interval of the trees")
     ax.plot(order, points["prediction"], label="prediction")
     ax.scatter(order, points["truth"], s=4, color="black", label="real spend")
     ax.set_yscale("log")

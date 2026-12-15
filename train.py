@@ -10,7 +10,7 @@ import numpy as np
 from src.data import PROJECT_ROOT, load_config, load_processed
 from src.evaluate import tune_threshold
 from src.preprocessing import split_features_target
-from src.training import tuned_pipeline
+from src.tuning import tuned_pipeline
 from src.validation import get_splits
 
 
@@ -56,7 +56,7 @@ def main():
             names = model["select"].get_feature_names_out(names)
             kept = [name.split("__", 1)[-1] for name in names]
             print(f"\n{task}: {len(kept)} features kept (min_votes {model['select'].min_votes}): {', '.join(kept)}")
-            
+
     # the cache folder is deleted, so the saved pipelines must not point to it
     classifier.set_params(memory=None)
     regressor.set_params(memory=None)

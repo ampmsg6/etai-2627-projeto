@@ -33,7 +33,10 @@ def save_run(results_dir: Path, run: str, config: dict, report_text: str,
 
     tuning_line = (f"Optuna (TPE), {tuning['n_trials']} trials, nested CV with "
                    f"{tuning['n_inner_splits']} inner time folds" if tuning["enabled"] else "off")
-    selection_line = (f"VoteSelector, min_votes={selection['min_votes']}" if selection.get("enabled") else "off")
+    selection_line = "off"
+    if selection.get("enabled"):
+        selection_line = ("VoteSelector, min_votes tuned (1-3)" if selection.get("tune_min_votes") and tuning["enabled"]
+                          else f"VoteSelector, min_votes={selection['min_votes']}")
     model_lines = "".join(
         f"{task.capitalize()} model: {models[task]['type']}  params={models[task].get('params')}"
         + (f"  target_transform={models[task].get('target_transform')}" if task == "regression" else "")

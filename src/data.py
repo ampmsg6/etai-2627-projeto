@@ -1,6 +1,7 @@
 """Load the original CSV files."""
 
 from pathlib import Path
+
 import pandas as pd
 import yaml
 
@@ -22,6 +23,7 @@ def load_data() -> dict[str, pd.DataFrame]:
         raise FileNotFoundError(f"Missing files in {data_dir}: {', '.join(missing)}")
 
     return {name: pd.read_csv(path) for name, path in paths.items()}
+
 
 def load_processed(names=("train", "test"), config: dict | None = None) -> dict[str, pd.DataFrame]:
     """Cleaned train and test, saved by prepare_data.py."""

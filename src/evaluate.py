@@ -75,18 +75,9 @@ def evaluate_model(model, X, y, task: str, threshold: float | None = None) -> di
         metrics = regression_metrics(y, predictions)
         return {"metrics": metrics, "report": pd.Series(metrics).to_string()}
 
-    scores = None
-    if hasattr(model, "predict_proba"):
-        probabilities = model.predict_proba(X)
-        positive_column = np.flatnonzero(np.asarray(model.classes_) == 1)
-        if len(positive_column):
-            scores = probabilities[:, positive_column[0]]
-        else:
-            scores = np.zeros(len(predictions))
-    elif hasattr(model, "decision_function"):
-        scores = model.decision_function(X)
+    scores = positive_scores(model, X)
     # with a tuned threshold, a row is 1 when its score reaches it (instead of 0.5)
-    if threshold is not None and scores is not None:
+    if threshold is not None:
         predictions = (scores >= threshold).astype(int)
 
     matrix = pd.DataFrame(
@@ -103,28 +94,16 @@ def evaluate_model(model, X, y, task: str, threshold: float | None = None) -> di
 
 def cross_validate_model(model, X: pd.DataFrame, y, folds, task: str) -> dict:
     """Fits a fresh copy in each fold and scores it on that fold's validation rows."""
-    if task not in ("classification", "regression"):
-        raise ValueError("task must be 'classification' or 'regression'.")
     y = pd.Series(y).reset_index(drop=True)
-    if len(X) != len(y):
-        raise ValueError("X and y must contain the same number of rows.")
-
+    # regression: rows without a known spend are left out of training and scoring
     known_target = y.notna().to_numpy()
     rows = []
     reports = {}
     for fold_number, (train_indices, valid_indices) in enumerate(folds, start=1):
         train_indices = np.asarray(train_indices, dtype=int)
         valid_indices = np.asarray(valid_indices, dtype=int)
-        all_indices = np.concatenate((train_indices, valid_indices))
-        if ((all_indices < 0) | (all_indices >= len(y))).any():
-            raise ValueError(f"Fold {fold_number} contains indices outside X and y.")
-        if np.intersect1d(train_indices, valid_indices).size:
-            raise ValueError(f"Fold {fold_number} has rows in both training and validation.")
-
         train_indices = train_indices[known_target[train_indices]]
         valid_indices = valid_indices[known_target[valid_indices]]
-        if len(train_indices) == 0 or len(valid_indices) == 0:
-            raise ValueError(f"Fold {fold_number} has no labelled training or validation rows.")
 
         fold_model = clone(model)
         fold_model.fit(X.iloc[train_indices], y.iloc[train_indices])
@@ -139,13 +118,11 @@ def cross_validate_model(model, X: pd.DataFrame, y, folds, task: str) -> dict:
         })
         reports[fold_number] = evaluation
 
-    if not rows:
-        raise ValueError("At least one fold is required.")
-
     fold_scores = pd.DataFrame(rows).set_index("fold")
     metrics = fold_scores.drop(columns=["train_rows", "validation_rows"])
     summary = metrics.agg(["mean", "std", "count"]).T
     return {"fold_scores": fold_scores, "summary": summary, "reports": reports}
+
 
 def evaluate_holdout(model, X: pd.DataFrame, y, train_indices, valid_indices, task: str,
                      threshold: float | None = None) -> dict:

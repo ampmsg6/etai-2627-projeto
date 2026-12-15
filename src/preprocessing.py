@@ -168,8 +168,10 @@ def feature_columns(X: pd.DataFrame, config: dict) -> tuple[list, list, list]:
     numeric = [c for c in X.columns if c not in categorical and c not in flags]
     return numeric, categorical, flags
 
+
 class QuantileClipper(BaseEstimator, TransformerMixin):
-    """Caps each column at quantiles learned on the training rows."""
+    """Caps each column at quantiles learned on the training rows (notebook 12_outliers)."""
+
     def __init__(self, lower: float = 0.01, upper: float = 0.99):
         self.lower = lower
         self.upper = upper
@@ -233,7 +235,8 @@ def build_preprocessor(prep: dict, numeric: list, categorical: list, flags: list
     numeric_steps.append(("impute", _NUMERIC_IMPUTERS[strategy](imputation, seed)))
 
     categorical_steps = Pipeline([
-        ("impute", SimpleImputer(strategy=imputation.get("categorical_strategy", "constant"), fill_value=imputation.get("categorical_fill_value", "missing"))),
+        ("impute", SimpleImputer(strategy=imputation.get("categorical_strategy", "constant"),
+                                 fill_value=imputation.get("categorical_fill_value", "missing"))),
         ("encode", _ENCODERS[prep["encoder"]](prep, seed)),
     ])
 
@@ -243,9 +246,10 @@ def build_preprocessor(prep: dict, numeric: list, categorical: list, flags: list
         ("indicators", "passthrough", flags),
     ])
 
+
 class AnomalyScore(TransformerMixin, BaseEstimator):
     """Adds one column, anomaly_score: how unusual each purchase is compared with the training rows
-    (higher = more unusual), as in the week 11 notebook. Unusual purchases are real customers, so they are
+    (higher = more unusual), as in notebook 12_outliers. Unusual purchases are real customers, so they are
     kept; the model gets the score as one more feature.
 
     isolation_forest: the theory's s(x), about 0.5 for ordinary rows and close to 1 for anomalies.

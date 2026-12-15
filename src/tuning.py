@@ -1,9 +1,11 @@
-"""Hyperparameter tuning with Optuna, on the time-based validation folds."""
+"""Hyperparameter tuning with Optuna on the time-based folds, shared by main.py and train.py."""
 
 import optuna
 import pandas as pd
 from sklearn.base import clone
+
 from src.evaluate import cross_validate_model, evaluate_model, tune_threshold
+from src.models import build_pipeline
 from src.validation import time_splits
 
 optuna.logging.set_verbosity(optuna.logging.WARNING)
@@ -44,7 +46,7 @@ def nested_cross_validate(pipeline, X, y, dates, folds, task: str, metric: str, 
                           n_trials: int, seed: int, maximize: bool, n_inner_splits: int,
                           block_months: int, gap_days: int) -> dict:
     """
-    Honest score of "tune, then refit" (week 5 notebook): the inner folds choose, the outer fold judges.
+    Honest score of "tune, then refit" (notebook 04_hyperparameter_tuning): the inner folds choose, the outer fold judges.
     For each validation fold, the whole tuning runs again on the rows before it only (on inner time
     folds, with the same gap), the winner is refit on those rows and scored on the fold it never saw.
     The F1 threshold is a choice too, so it is also picked on the inner folds.
@@ -77,7 +79,7 @@ def nested_cross_validate(pipeline, X, y, dates, folds, task: str, metric: str, 
 
 
 def tuning_report(study, nested: dict, metric: str, top: int = 5) -> str:
-    """Best hyperparameters, top trials and the optimism check, as text for the run's report (course pipeline)."""
+    """Best hyperparameters, top trials and the optimism check, as text for the run's report."""
     trials = study.trials_dataframe(attrs=("number", "value", "params", "user_attrs"))
     trials = trials.rename(columns=lambda c: c.replace("params_model__", "").replace("user_attrs_", ""))
     trials = trials.rename(columns={"number": "trial", "value": f"mean {metric}"})
@@ -88,7 +90,7 @@ def tuning_report(study, nested: dict, metric: str, top: int = 5) -> str:
     return "\n".join([
         f"Tuning on the rows before the holdout ({len(study.trials)} Optuna trials, metric: {metric})",
         f"Best hyperparameters: {study.best_params}",
-        f"Best mean CV score: {study.best_value:.3f}  (best of all trials -- optimistic, not reported)",
+        f"Best mean CV score: {study.best_value:.3f}  (best of all trials, optimistic, not reported)",
         "",
         f"Top {top} trials:",
         best_first.head(top).to_string(index=False, float_format=lambda v: f"{v:.3f}"),
@@ -96,5 +98,47 @@ def tuning_report(study, nested: dict, metric: str, top: int = 5) -> str:
         "Optimism check (nested CV):",
         f"  tuning score inside the outer folds (inner_best) mean = {inner:.3f}",
         f"  honest score on the outer folds mean               = {outer:.3f}",
-        f"  optimism = {optimism:+.3f}   -> the honest one is the number to report",
+        f"  optimism = {optimism:+.3f}   (the honest score is the one to report)",
     ])
+
+
+def search_space_for(config: dict, task: str) -> dict | None:
+    """The model's search space, plus the selection's min_votes when it is tuned with the model
+    (notebook 08_feature_selection)."""
+    space = config["tuning"]["search_spaces"].get(task, {}).get(config["models"][task]["type"])
+    selection = config.get("feature_selection", {})
+    if space and selection.get("enabled") and selection.get("tune_min_votes"):
+        space = {**space, "select__min_votes": {"type": "int", "low": 1, "high": 3}}
+    return space
+
+
+def tuned_pipeline(config: dict, X, y, folds, task: str, memory=None):
+    """Pipeline for the task, tuned on the validation folds when config.yaml has a search space."""
+    pipeline = build_pipeline(config, X, task, memory=memory)
+    tuning = config["tuning"]
+    search_space = search_space_for(config, task)
+    if not (tuning["enabled"] and search_space):
+        return pipeline, None
+
+    metric = config["validation"]["selection_metric"][task]
+    pipeline, study = tune_pipeline(pipeline, X, y, folds, task, metric, search_space,
+                                    tuning["n_trials"], config["seed"],
+                                    maximize=metric not in ("rmse", "mae"))
+    print(f"\n{task}: best {metric} over {tuning['n_trials']} trials = {study.best_value:.3f}")
+    print(f"best parameters: {study.best_params}")
+    return pipeline, study
+
+
+def nested_scores(config: dict, X, y, dates, folds, task: str, memory=None):
+    """Nested CV of the tuning: runs whenever the model is tuned; None when it isn't."""
+    tuning, validation = config["tuning"], config["validation"]
+    search_space = search_space_for(config, task)
+    if not (tuning["enabled"] and search_space):
+        return None
+
+    metric = validation["selection_metric"][task]
+    return nested_cross_validate(build_pipeline(config, X, task, memory=memory), X, y, dates, folds, task,
+                                 metric, search_space, tuning["n_trials"], config["seed"],
+                                 maximize=metric not in ("rmse", "mae"),
+                                 n_inner_splits=tuning["n_inner_splits"],
+                                 block_months=validation["block_months"], gap_days=validation["gap_days"])

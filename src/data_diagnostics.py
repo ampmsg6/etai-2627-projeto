@@ -7,20 +7,20 @@ from sklearn.linear_model import LinearRegression
 
 
 def missing_values(df: pd.DataFrame) -> pd.DataFrame:
-    """Missing values per column"""
+    """Missing values per column."""
     counts = df.isna().sum()
     table = pd.DataFrame({"missing": counts, "percent": 100 * counts / len(df)})
     return table[table["missing"] > 0].sort_values("missing", ascending=False)
 
 
 def empty_rows(df: pd.DataFrame, non_attribute_columns: list) -> pd.Series:
-    """Rows with all attributes missing"""
+    """Rows with all attributes missing."""
     attributes = df.drop(columns=[c for c in non_attribute_columns if c in df.columns])
     return attributes.isna().all(axis=1)
 
 
 def duplicate_rows(df: pd.DataFrame, id_column: str, key_columns: list) -> dict:
-    """Duplicate rows and repeated keys"""
+    """Duplicate rows and repeated keys."""
     return {
         "exact duplicate rows (ignoring ID)": int(df.drop(columns=id_column).duplicated().sum()),
         f"repeated {' + '.join(key_columns)}": int(df.dropna(subset=key_columns).duplicated(subset=key_columns).sum()),
@@ -40,7 +40,7 @@ def domain_rule_violations(df: pd.DataFrame, validity_rules: dict) -> pd.DataFra
 
 
 def domain_rule_report(df: pd.DataFrame, validity_rules: dict) -> pd.DataFrame:
-    """Number of violations per rule"""
+    """Number of violations per rule."""
     broken = domain_rule_violations(df, validity_rules)
     rows = []
     for col in broken.columns:
@@ -127,7 +127,7 @@ def missingness_verdict(max_v: float) -> str:
 
 
 def missingness_mechanism(df: pd.DataFrame, columns: list, predictors: list) -> pd.DataFrame:
-    """Chi-square and Cramer's V between each column's missingness and the predictors."""  
+    """Chi-square and Cramer's V between each column's missingness and the predictors."""
     rows = []
     for col in columns:
         missing = df[col].isna()
@@ -183,6 +183,7 @@ def target_correlations(df: pd.DataFrame, target: str, exclude: list) -> pd.Seri
     """Spearman correlation of each numeric column with the target."""
     numeric = df.select_dtypes("number").drop(columns=[c for c in exclude if c in df.columns])
     return numeric.corrwith(df[target], method="spearman").dropna().sort_values()
+
 
 def category_shift(train: pd.DataFrame, test: pd.DataFrame, columns: list) -> pd.DataFrame:
     """How different the categories of test are from train."""

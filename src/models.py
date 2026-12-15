@@ -1,15 +1,21 @@
 """Models, feature selection and full pipelines."""
+
 import numpy as np
 from sklearn.base import BaseEstimator
 from sklearn.compose import TransformedTargetRegressor
 from sklearn.dummy import DummyClassifier, DummyRegressor
-from sklearn.ensemble import AdaBoostClassifier, AdaBoostRegressor, GradientBoostingClassifier, GradientBoostingRegressor, RandomForestClassifier, RandomForestRegressor
+from sklearn.ensemble import (
+    AdaBoostClassifier, AdaBoostRegressor, GradientBoostingClassifier, GradientBoostingRegressor,
+    RandomForestClassifier, RandomForestRegressor,
+)
 from sklearn.feature_selection import SelectorMixin
-from sklearn.linear_model import LogisticRegression, Lasso
+from sklearn.linear_model import Lasso, LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 from xgboost import XGBClassifier, XGBRegressor
+
 from src.preprocessing import AnomalyScore, build_preprocessor, feature_columns
+
 
 def adaboost_classifier(max_depth: int = 1, **params):
     """AdaBoost over decision trees of depth max_depth (1 = stumps, as in class)."""
@@ -19,6 +25,7 @@ def adaboost_classifier(max_depth: int = 1, **params):
 def adaboost_regressor(max_depth: int = 3, **params):
     """AdaBoost over regression trees of depth max_depth."""
     return AdaBoostRegressor(estimator=DecisionTreeRegressor(max_depth=max_depth), **params)
+
 
 # one dictionary per task, so a regression never gets a classifier by mistake
 _MODELS = {
@@ -55,7 +62,7 @@ def build_model(model_config: dict, task: str):
 
 
 class VoteSelector(SelectorMixin, BaseEstimator):
-    """Keeps the features chosen by at least min_votes of three models (week 8 notebook)."""
+    """Keeps the features chosen by at least min_votes of three models (notebook 08_feature_selection)."""
 
     def __init__(self, task: str = "classification", min_votes: int = 2, random_state=None):
         self.task = task
