@@ -185,7 +185,7 @@ etai-2627-projeto/
 │   ├── explainability.py     Kernel SHAP and LIME
 │   └── reliability.py        stability, calibration and spend intervals
 ├── models/                   saved models (not tracked)
-├── results/                  runs.csv and model_comparison.csv are tracked, the rest is not
+├── results/                  runs.csv, model_comparison.csv and the four text reports are tracked, the figures are not
 ├── eda.py
 ├── prepare_data.py
 ├── main.py

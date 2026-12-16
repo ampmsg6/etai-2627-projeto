@@ -1,0 +1,53 @@
+
+======================================================================
+Settings
+======================================================================
+Models: random_forest (classification), random_forest (regression)
+F1 threshold: 0.381
+Each period is predicted by the final pipeline refitted on the rows before it.
+The hyperparameters were tuned on these folds, so the fold scores are slightly optimistic;
+the nested CV in main.py gives the honest estimate.
+
+======================================================================
+1. Stability over time: classification
+======================================================================
+                      dates  rows  repeat rate  predicted to return  roc_auc    f1  precision  recall
+period                                                                                               
+fold 1   2021-11 to 2022-05   322        0.531                0.739    0.799 0.733      0.630   0.877
+fold 2   2022-05 to 2022-11   327        0.443                0.633    0.807 0.699      0.594   0.848
+fold 3   2022-11 to 2023-05   348        0.543                0.658    0.778 0.742      0.677   0.820
+fold 4   2023-05 to 2023-11   416        0.582                0.690    0.795 0.783      0.721   0.855
+holdout  2024-02 to 2025-02   742        0.585                0.712    0.810 0.788      0.718   0.873
+
+======================================================================
+1. Stability over time: regression (customers who returned)
+======================================================================
+                      dates  rows  mean spend  max spend      mae     rmse    r2
+period                                                                          
+fold 1   2021-11 to 2022-05   168    2090.042  13592.350 1123.955 1782.020 0.470
+fold 2   2022-05 to 2022-11   140    2133.047   9367.030 1207.544 1517.764 0.654
+fold 3   2022-11 to 2023-05   183    1891.183  13442.120 1027.334 1598.730 0.526
+fold 4   2023-05 to 2023-11   233    2262.498  24997.810 1388.367 2737.851 0.365
+holdout  2024-02 to 2025-02   362    1999.340  19097.350 1091.535 1802.774 0.531
+
+======================================================================
+2. Calibration of the probabilities (lower Brier = more reliable)
+======================================================================
+         Brier  mean probability  repeat rate
+period                                       
+fold 1   0.182             0.573        0.531
+fold 2   0.181             0.507        0.443
+fold 3   0.195             0.495        0.543
+fold 4   0.188             0.510        0.582
+holdout  0.179             0.544        0.585
+
+======================================================================
+3. Spend interval: quantiles 10%-90% of the trees (coverage = share of real spends inside)
+======================================================================
+         rows  coverage  below interval  above interval  median width  width vs |error| (Spearman)
+period                                                                                            
+fold 1    168     0.417           0.440           0.143      1457.080                        0.407
+fold 2    140     0.300           0.500           0.200      1343.075                        0.651
+fold 3    183     0.399           0.464           0.137      1100.111                        0.538
+fold 4    233     0.365           0.403           0.232      1104.175                        0.551
+holdout   362     0.409           0.409           0.182      1325.429                        0.558

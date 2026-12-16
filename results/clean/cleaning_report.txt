@@ -1,0 +1,9 @@
+Cleaning summary
+============================================================
+train rows (original)                                                              6534
+train rows without any attribute (dropped)                                           65
+train rows (clean)                                                                 6469
+test rows (clean)                                                                   986
+repeat_purchase_90d = 1 and spend_next_90d missing (left out of the regression)     196
+rows the regression learns from                                                    3425
+columns (clean)                                                                      54

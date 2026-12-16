@@ -1,0 +1,158 @@
+
+======================================================================
+Settings
+======================================================================
+Kernel SHAP: 200 rows explained, 50 background rows, 1000 coalitions per row
+LIME: top 5 features per purchase
+F1 threshold of the classifier: 0.381
+
+======================================================================
+CLASSIFICATION: global importance (200 training rows, probability of returning)
+======================================================================
+base value (mean prediction on the background rows): 0.525
+largest change in prediction caused by the encoding: 4.44e-16
+
+                      mean |SHAP|  mean SHAP
+purchase_count_365d        0.0705    -0.0143
+purchases_per_year         0.0431    -0.0028
+spend_365d                 0.0256    -0.0050
+prior_mean_gap_days        0.0207    -0.0017
+purchase_count_180d        0.0198    -0.0030
+purchase_count_90d         0.0142    -0.0006
+margin_rate                0.0127    -0.0035
+discount_rate              0.0108     0.0026
+spend_90d                  0.0092    -0.0020
+Total Desc_ Linha          0.0072     0.0022
+spend_180d                 0.0063    -0.0003
+prior_total_spend          0.0053    -0.0014
+prior_purchase_count       0.0022     0.0002
+prior_std_gap_days         0.0017     0.0016
+customer_since_year        0.0012    -0.0007
+
+======================================================================
+CLASSIFICATION: ID 10000434, most likely to return
+======================================================================
+prediction: 0.997 (probability of returning)   base value: 0.525
+
+Kernel SHAP, top 5 contributions:
+  purchase_count_365d = 36.0: +0.1401
+  purchases_per_year = 32.79884583676834: +0.0776
+  purchase_count_180d = 18.0: +0.0588
+  purchase_count_90d = 11.0: +0.0459
+  prior_mean_gap_days = 11.175115207373272: +0.0390
+
+LIME, top 5 features (local fit R² = 0.61):
+  purchase_count_365d > 7.00: +0.1775
+  purchases_per_year > 7.82: +0.0872
+  purchase_count_180d > 3.00: +0.0483
+  spend_365d > 6591.49: +0.0458
+  purchase_count_90d > 2.00: +0.0411
+
+features in both top 5: 4 of 5
+
+======================================================================
+CLASSIFICATION: ID 10006154, least likely to return
+======================================================================
+prediction: 0.121 (probability of returning)   base value: 0.525
+
+Kernel SHAP, top 5 contributions:
+  purchase_count_365d = 1.0: -0.0873
+  purchases_per_year = 1.2679114198871038: -0.0704
+  spend_365d = 354.75: -0.0501
+  prior_mean_gap_days = 293.57142857142856: -0.0417
+  margin_rate = 0.39104477611940286: -0.0318
+
+LIME, top 5 features (local fit R² = 0.25):
+  purchase_count_365d <= 1.00: -0.0809
+  purchases_per_year <= 3.22: -0.0694
+  prior_mean_gap_days > 101.23: -0.0544
+  spend_365d <= 643.44: -0.0349
+  purchase_count_180d <= 1.00: -0.0321
+
+features in both top 5: 4 of 5
+
+======================================================================
+CLASSIFICATION: ID 10000044, closest to the threshold
+======================================================================
+prediction: 0.381 (probability of returning)   base value: 0.525
+
+Kernel SHAP, top 5 contributions:
+  purchase_count_365d = 1.0: -0.0622
+  spend_365d = 546.28: -0.0227
+  customer_since_year = 2025: -0.0104
+  purchase_count_180d = 1.0: -0.0092
+  spend_180d = 546.28: -0.0076
+
+LIME, top 5 features (local fit R² = 0.21):
+  purchase_count_365d <= 1.00: -0.0819
+  5.04 < purchases_per_year <= 7.82: +0.0544
+  spend_365d <= 643.44: -0.0454
+  purchase_count_180d <= 1.00: -0.0308
+  48.80 < prior_mean_gap_days <= 68.61: +0.0280
+
+features in both top 5: 3 of 5
+
+======================================================================
+REGRESSION: global importance (200 training rows, spend in euros)
+======================================================================
+base value (mean prediction on the background rows): 2299.437
+largest change in prediction caused by the encoding: 1.82e-12
+
+                           mean |SHAP|  mean SHAP
+spend_365d                    618.9147  -201.0723
+spend_180d                    216.9610   -71.4075
+spend_90d                     126.6907   -63.1589
+prior_max_purchase_value      121.0151   -29.8603
+purchases_per_year             97.3486   -23.7306
+prior_total_spend              93.0234   -21.7669
+prior_std_purchase_value       42.7899    -9.0206
+prior_mean_purchase_value      37.5013    10.3426
+prior_mean_gap_days            30.5565    -9.5390
+customer_tenure_days           26.5916     1.6965
+N_ Detalhes                    26.0592   -12.5148
+purchase_count_180d            16.3148     2.3823
+prior_std_gap_days             14.7062    -5.0806
+prior_min_purchase_value       10.3569    -4.6748
+mean_value_365d                 7.5093     4.5364
+
+======================================================================
+REGRESSION: ID 10000434, most likely to return
+======================================================================
+prediction: 7792.683 (spend in euros)   base value: 2299.437
+
+Kernel SHAP, top 5 contributions:
+  spend_365d = 34706.09: +3223.9499
+  spend_180d = 16058.599999999999: +847.9419
+  prior_total_spend = 193370.94: +450.9960
+  spend_90d = 7046.74: +280.8639
+  prior_max_purchase_value = 5475.14: +190.4755
+
+LIME, top 5 features (local fit R² = 0.66):
+  spend_365d > 9981.97: +2258.8076
+  spend_180d > 5214.20: +775.0537
+  spend_90d > 2479.43: +358.1478
+  prior_max_purchase_value > 4197.45: +263.1671
+  prior_total_spend > 33670.21: +249.5640
+
+features in both top 5: 5 of 5
+
+======================================================================
+REGRESSION: ID 10000044, closest to the threshold
+======================================================================
+prediction: 859.048 (spend in euros)   base value: 2299.437
+
+Kernel SHAP, top 5 contributions:
+  spend_365d = 546.28: -645.8270
+  spend_180d = 546.28: -261.8804
+  spend_90d = 546.28: -150.4892
+  prior_max_purchase_value = 546.28: -148.3240
+  prior_total_spend = 546.28: -103.6039
+
+LIME, top 5 features (local fit R² = 0.12):
+  spend_365d <= 1490.86: -940.1547
+  spend_180d <= 623.22: -369.2035
+  prior_total_spend <= 3520.32: -159.7495
+  prior_max_purchase_value <= 1207.23: -153.9630
+  0.00 < spend_90d <= 758.64: -98.9436
+
+features in both top 5: 5 of 5

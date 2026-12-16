@@ -10,6 +10,18 @@ __pycache__/
 !/results/.gitkeep
 !/results/runs.csv
 !/results/model_comparison.csv
+!/results/eda/
+/results/eda/*
+!/results/eda/eda_report.txt
+!/results/clean/
+/results/clean/*
+!/results/clean/cleaning_report.txt
+!/results/explain/
+/results/explain/*
+!/results/explain/explain_report.txt
+!/results/analysis/
+/results/analysis/*
+!/results/analysis/analysis_report.txt
 
 *.pdf
 *.zip

@@ -1,0 +1,492 @@
+
+======================================================================
+1. Overview (rows, columns)
+======================================================================
+                   rows  columns
+train              6534       40
+test                986       38
+clientes           1143       13
+sample_submission   986        2
+
+======================================================================
+Test customers already seen in train
+======================================================================
+94.5% of test rows
+
+======================================================================
+2. Missing values (train)
+======================================================================
+                                missing    percent
+spend_next_90d                     3109  47.581879
+prior_std_gap_days                 1478  22.620141
+prior_mean_gap_days                1308  20.018365
+prior_std_purchase_value           1113  17.033976
+prior_mean_purchase_value           862  13.192531
+days_since_previous_purchase        861  13.177227
+prior_min_purchase_value            668  10.223447
+prior_max_purchase_value            668  10.223447
+transport_method                    261   3.994490
+spend_365d                          260   3.979186
+warehouse                           260   3.979186
+payment_type                        260   3.979186
+salesperson                         259   3.963881
+Total Portes                         65   0.994796
+Total Imp_                           65   0.994796
+Total Liquido                        65   0.994796
+Total Bruto                          65   0.994796
+Total a Pagar                        65   0.994796
+customer_tenure_days                 65   0.994796
+Custo                                65   0.994796
+invoice_count_current_purchase       65   0.994796
+prior_total_spend                    65   0.994796
+prior_purchase_count                 65   0.994796
+Total Desc_ Global                   65   0.994796
+Total Desc_ Linha                    65   0.994796
+N_ Detalhes                          65   0.994796
+purchase_count_30d                   65   0.994796
+purchase_count_90d                   65   0.994796
+spend_30d                            65   0.994796
+purchase_count_365d                  65   0.994796
+spend_180d                           65   0.994796
+purchase_count_180d                  65   0.994796
+spend_90d                            65   0.994796
+commercial_zone                      65   0.994796
+document_series                      65   0.994796
+purchase_date                        65   0.994796
+random_noise                         65   0.994796
+
+======================================================================
+Train rows with no purchase attributes at all
+======================================================================
+65
+
+======================================================================
+Missing history: first purchases vs the rest
+======================================================================
+                              missing on first purchases (%)  missing on other purchases (%)
+days_since_previous_purchase                           100.0                             3.3
+prior_purchase_count                                     0.0                             0.0
+prior_total_spend                                        0.0                             0.0
+prior_mean_purchase_value                              100.0                             3.3
+prior_std_purchase_value                               100.0                             7.6
+prior_min_purchase_value                               100.0                             0.0
+prior_max_purchase_value                               100.0                             0.0
+prior_mean_gap_days                                    100.0                            10.9
+prior_std_gap_days                                     100.0                            13.8
+
+======================================================================
+Missing values (test)
+======================================================================
+                              missing   percent
+prior_mean_gap_days                76  7.707911
+prior_std_gap_days                 69  6.997972
+days_since_previous_purchase       52  5.273834
+prior_mean_purchase_value          52  5.273834
+prior_std_purchase_value           46  4.665314
+transport_method                   30  3.042596
+spend_365d                         30  3.042596
+payment_type                       30  3.042596
+warehouse                          30  3.042596
+salesperson                        30  3.042596
+prior_min_purchase_value           22  2.231237
+prior_max_purchase_value           22  2.231237
+
+======================================================================
+Missingness mechanism (chi-square + Cramer's V), all purchases
+======================================================================
+                              missing strongest predictor  cramers_v   p_value                               verdict
+column                                                                                                              
+prior_std_gap_days               1413   is_first_purchase      0.606  0.000000    linked to an observed column (MAR)
+prior_mean_gap_days              1243   is_first_purchase      0.657  0.000000    linked to an observed column (MAR)
+prior_std_purchase_value         1048   is_first_purchase      0.728  0.000000    linked to an observed column (MAR)
+prior_mean_purchase_value         797   is_first_purchase      0.854  0.000000    linked to an observed column (MAR)
+days_since_previous_purchase      796   is_first_purchase      0.855  0.000000    linked to an observed column (MAR)
+prior_min_purchase_value          603   is_first_purchase      0.999  0.000000    linked to an observed column (MAR)
+prior_max_purchase_value          603   is_first_purchase      0.999  0.000000    linked to an observed column (MAR)
+transport_method                  196       purchase_year      0.059  0.000356  no clear link (consistent with MCAR)
+spend_365d                        195        payment_type      0.015  0.301952  no clear link (consistent with MCAR)
+payment_type                      195     commercial_zone      0.066  0.000002  no clear link (consistent with MCAR)
+warehouse                         195    transport_method      0.087  0.000513  no clear link (consistent with MCAR)
+salesperson                       194     document_series      0.018  0.122001  no clear link (consistent with MCAR)
+
+======================================================================
+Missingness mechanism, only customers with purchase history
+======================================================================
+                              missing strongest predictor  cramers_v        p_value                               verdict
+column                                                                                                                   
+prior_std_gap_days                810       purchase_year      0.356  1.091850e-155    linked to an observed column (MAR)
+prior_mean_gap_days               640       purchase_year      0.252   5.243838e-76    linked to an observed column (MAR)
+prior_std_purchase_value          445       purchase_year      0.305  1.317977e-112    linked to an observed column (MAR)
+prior_mean_purchase_value         194       purchase_year      0.035   7.349662e-02  no clear link (consistent with MCAR)
+days_since_previous_purchase      193    transport_method      0.100   4.501956e-05                weak link, look closer
+transport_method                  173       purchase_year      0.066   1.102512e-04  no clear link (consistent with MCAR)
+spend_365d                        177        payment_type      0.016   3.016720e-01  no clear link (consistent with MCAR)
+payment_type                      176       purchase_year      0.030   1.165055e-01  no clear link (consistent with MCAR)
+warehouse                         182    transport_method      0.069   1.767834e-02  no clear link (consistent with MCAR)
+salesperson                       169    transport_method      0.073   1.098815e-02  no clear link (consistent with MCAR)
+
+======================================================================
+3. Duplicates (train, without the empty rows)
+======================================================================
+exact duplicate rows (ignoring ID)      0
+repeated customer_id + purchase_date    0
+
+======================================================================
+4. Domain rule violations (train)
+======================================================================
+                                                                   rule  violations
+column                                                                             
+days_since_previous_purchase          0 <= days_since_previous_purchase          16
+prior_mean_purchase_value     0 <= prior_mean_purchase_value <= 1000000          32
+prior_mean_gap_days                            0 <= prior_mean_gap_days          16
+spend_365d                                   0 <= spend_365d <= 1000000          30
+
+======================================================================
+Domain rule violations (test)
+======================================================================
+                                                                   rule  violations
+column                                                                             
+days_since_previous_purchase          0 <= days_since_previous_purchase           2
+prior_mean_purchase_value     0 <= prior_mean_purchase_value <= 1000000           4
+prior_mean_gap_days                            0 <= prior_mean_gap_days           2
+spend_365d                                   0 <= spend_365d <= 1000000           4
+
+======================================================================
+5. Consistency rules between columns (train)
+======================================================================
+Total a Pagar != Total Liquido + Total Imp_                0
+Total Liquido != Total Bruto - discounts                   0
+Custo > Total Liquido (sold at a loss)                    39
+prior_mean != prior_total_spend / prior_purchase_count    78
+prior_mean < prior_min                                    16
+prior_mean > prior_max                                    61
+spend_365d > prior_total_spend                            54
+days_since_previous_purchase > customer_tenure_days        0
+purchase_count_30d > purchase_count_90d                    0
+purchase_count_90d > purchase_count_180d                   0
+purchase_count_180d > purchase_count_365d                  0
+purchase_count_365d > prior_purchase_count                 0
+spend_30d > spend_90d                                      0
+spend_90d > spend_180d                                     0
+spend_180d > spend_365d                                   15
+
+======================================================================
+Consistency rules between columns (test)
+======================================================================
+Total a Pagar != Total Liquido + Total Imp_                0
+Total Liquido != Total Bruto - discounts                   0
+Custo > Total Liquido (sold at a loss)                     5
+prior_mean != prior_total_spend / prior_purchase_count    11
+prior_mean < prior_min                                     2
+prior_mean > prior_max                                     8
+spend_365d > prior_total_spend                             9
+days_since_previous_purchase > customer_tenure_days        0
+purchase_count_30d > purchase_count_90d                    0
+purchase_count_90d > purchase_count_180d                   0
+purchase_count_180d > purchase_count_365d                  0
+purchase_count_365d > prior_purchase_count                 0
+spend_30d > spend_90d                                      0
+spend_90d > spend_180d                                     0
+spend_180d > spend_365d                                    2
+
+======================================================================
+Rows sold at a loss: repeat rate vs the other rows (train)
+======================================================================
+rows sold at a loss            39.000
+repeat rate, sold at a loss     0.744
+repeat rate, other rows         0.559
+
+======================================================================
+6. Most correlated pairs of numeric columns (|r| >= 0.9)
+======================================================================
+                                         pearson
+Total a Pagar       Total Liquido          0.996
+Total Bruto         Total Liquido          0.984
+Total a Pagar       Total Bruto            0.975
+purchase_count_180d purchase_count_365d    0.954
+purchase_count_90d  purchase_count_180d    0.935
+spend_180d          spend_365d             0.918
+Total a Pagar       Total Imp_             0.902
+
+======================================================================
+Variance inflation factor (VIF > 10 = strong multicollinearity, inf = exact combination)
+======================================================================
+Total a Pagar                      inf
+Total Bruto                        inf
+Total Liquido                      inf
+Total Imp_                         inf
+Total Desc_ Global                 inf
+Total Desc_ Linha                  inf
+purchase_count_180d               25.6
+purchase_count_365d               18.5
+purchase_count_90d                14.0
+spend_365d                        13.8
+prior_mean_purchase_value         12.7
+spend_180d                        11.9
+prior_std_purchase_value           9.1
+prior_total_spend                  7.8
+spend_90d                          6.0
+prior_purchase_count               5.8
+prior_mean_gap_days                5.4
+prior_std_gap_days                 4.7
+purchase_count_30d                 4.6
+Custo                              4.2
+prior_min_purchase_value           2.6
+spend_30d                          2.3
+N_ Detalhes                        2.1
+customer_tenure_days               2.1
+prior_max_purchase_value           1.3
+days_since_previous_purchase       1.3
+Total Portes                       1.1
+invoice_count_current_purchase     1.1
+random_noise                       1.0
+
+======================================================================
+Outliers (train, rows breaking no rule)
+======================================================================
+                                beyond 3 IQR       p99       max  max / p99
+Total Desc_ Global                       NaN       7.8     218.5       27.8
+prior_max_purchase_value                91.0   14433.4  267526.2       18.5
+Total Portes                             NaN      11.8     181.1       15.3
+prior_mean_gap_days                    158.0     518.4    3199.0        6.2
+prior_std_gap_days                     258.0     495.1    2212.5        4.5
+spend_30d                              694.0    5402.6   22297.2        4.1
+Total Imp_                             209.0    1026.4    4169.4        4.1
+days_since_previous_purchase           172.0     799.6    3199.0        4.0
+Total a Pagar                          230.0    6551.0   22297.2        3.4
+prior_min_purchase_value               402.0    1905.4    6299.0        3.3
+N_ Detalhes                            125.0     128.0     423.0        3.3
+Total Bruto                            251.0    6641.8   21578.3        3.2
+Total Liquido                          248.0    5667.2   18127.8        3.2
+Custo                                  232.0    2378.6    7427.4        3.1
+Total Desc_ Linha                      478.0    1370.3    4103.4        3.0
+spend_90d                              293.0   10923.3   30234.9        2.8
+spend_180d                             189.0   19161.6   49747.0        2.6
+invoice_count_current_purchase           NaN       2.0       5.0        2.5
+prior_std_purchase_value                55.0    3163.0    6770.2        2.1
+spend_365d                             195.0   35246.3   75013.4        2.1
+purchase_count_30d                     133.0       6.0      11.0        1.8
+prior_mean_purchase_value              119.0    3855.7    6685.2        1.7
+random_noise                             0.0       2.3       4.0        1.7
+prior_total_spend                      322.0  159774.0  247865.1        1.6
+purchase_count_90d                     263.0      16.0      22.0        1.4
+purchase_count_180d                    497.0      28.0      37.0        1.3
+prior_purchase_count                   277.0     211.5     276.0        1.3
+purchase_count_365d                    388.0      53.0      60.0        1.1
+customer_tenure_days                     0.0    3324.5    3506.0        1.1
+
+======================================================================
+7. Categorical columns
+======================================================================
+                  categories (train)  rare (< 10 rows)  missing (train)  test rows with unseen category
+payment_type                       9                 3              260                               3
+salesperson                        9                 2              259                               0
+commercial_zone                    5                 2               65                             209
+transport_method                  80                40              261                              63
+warehouse                          2                 0              260                               7
+document_series                    3                 0               65                               0
+
+======================================================================
+Train vs test: categories not seen in train
+======================================================================
+                  test rows in categories not in train (%)  largest category, train (%)  largest category, test (%)
+payment_type                                           0.3                         72.8                        67.4
+salesperson                                            0.0                         64.6                        49.6
+commercial_zone                                       21.2                         96.8                        70.1
+transport_method                                       6.6                         17.8                        22.3
+warehouse                                              0.7                         99.7                        99.3
+document_series                                        0.0                         42.3                       100.0
+
+======================================================================
+Category spelling and placeholders (train + test)
+======================================================================
+                 categories after normalising spaces/case spelling variants placeholder tokens found
+payment_type             12                            12                 0                        -
+salesperson               9                             9                 0                        -
+commercial_zone           7                             7                 0                        -
+transport_method         82                            82                 0                        -
+warehouse                 3                             3                 0                        -
+document_series           3                             3                 0                        -
+
+======================================================================
+Category spelling and placeholders (clientes.csv)
+======================================================================
+                  categories after normalising spaces/case spelling variants placeholder tokens found
+country_or_region         11                            11                 0                        -
+commercial_region         37                            37                 0                        -
+island                    10                            10                 0                        -
+municipality             183                           183                 0                        -
+city                     417                           417                 0                        -
+postal_area              271                           271                 0                        -
+postal_code              828                           828                 0                        -
+street                   511                           511                 0                        -
+address                 1120                          1120                 0                        -
+company_name            1141                          1141                 0                        -
+
+======================================================================
+8. Date range
+======================================================================
+           first       last
+train 2015-07-11 2025-02-15
+test  2025-05-24 2026-10-06
+
+======================================================================
+Purchases, repeat rate and spend per year (train)
+======================================================================
+               purchases  repeat rate  mean spend_next_90d (returned)  median spend_next_90d (returned)
+purchase_date                                                                                          
+2015                 335         0.53                         1121.28                            596.98
+2016                 420         0.51                         1162.30                            520.29
+2017                 670         0.63                         1834.31                           1158.24
+2018                 716         0.54                         1690.80                            918.76
+2019                 646         0.52                         2375.41                           1315.23
+2020                 670         0.59                         1604.36                            792.76
+2021                 782         0.55                         2293.10                           1231.26
+2022                 628         0.48                         1932.70                           1132.30
+2023                 767         0.58                         2266.31                           1057.34
+2024                 757         0.60                         2148.90                           1013.86
+2025                  78         0.63                          770.53                            447.81
+
+======================================================================
+Purchases per customer (train)
+======================================================================
+customers                                            607
+mean purchases per customer                         10.7
+median                                               4.0
+max                                                  276
+share of rows from customers with 10+ purchases    80.4%
+
+======================================================================
+Customers by number of purchases (train)
+======================================================================
+1        157
+2-5      201
+6-10      83
+11-20     75
+21-50     70
+50+       21
+
+======================================================================
+9. Classification target: repeat_purchase_90d
+======================================================================
+repeat_purchase_90d
+1    0.559
+0    0.441
+
+======================================================================
+Targets agree with each other? (repeat_purchase_90d vs spend_next_90d)
+======================================================================
+spend_next_90d       spend known  spend missing
+repeat_purchase_90d                            
+0                              0           2880
+1                           3425            229
+
+======================================================================
+Regression target: spend_next_90d (customers who returned)
+======================================================================
+count     3425.00
+mean      1921.53
+std       2571.05
+min          1.27
+25%        318.48
+50%        985.74
+75%       2464.56
+max      25654.33
+
+======================================================================
+Skewness of the spend: raw vs log1p
+======================================================================
+raw      3.04
+log1p   -0.57
+
+======================================================================
+Spearman correlation with repeat_purchase_90d (train)
+======================================================================
+prior_mean_gap_days              -0.417
+prior_std_gap_days               -0.315
+days_since_previous_purchase     -0.311
+prior_min_purchase_value         -0.235
+Total Desc_ Global               -0.042
+N_ Detalhes                      -0.029
+Custo                            -0.013
+random_noise                     -0.008
+Total Portes                      0.022
+Total Liquido                     0.050
+Total a Pagar                     0.053
+invoice_count_current_purchase    0.058
+Total Bruto                       0.078
+Total Imp_                        0.081
+prior_mean_purchase_value         0.088
+customer_tenure_days              0.120
+prior_std_purchase_value          0.167
+Total Desc_ Linha                 0.197
+spend_30d                         0.236
+prior_max_purchase_value          0.252
+purchase_count_30d                0.261
+prior_total_spend                 0.332
+prior_purchase_count              0.346
+spend_90d                         0.359
+spend_180d                        0.370
+spend_365d                        0.386
+purchase_count_90d                0.393
+purchase_count_180d               0.406
+purchase_count_365d               0.437
+
+======================================================================
+Spearman correlation with spend_next_90d (customers who returned)
+======================================================================
+prior_mean_gap_days              -0.410
+prior_std_gap_days               -0.383
+days_since_previous_purchase     -0.286
+prior_min_purchase_value         -0.176
+Total Desc_ Global               -0.075
+N_ Detalhes                      -0.017
+random_noise                      0.011
+Custo                             0.043
+invoice_count_current_purchase    0.095
+Total Portes                      0.101
+customer_tenure_days              0.118
+Total Imp_                        0.128
+Total a Pagar                     0.148
+Total Liquido                     0.149
+Total Bruto                       0.184
+Total Desc_ Linha                 0.195
+purchase_count_30d                0.275
+spend_30d                         0.300
+prior_mean_purchase_value         0.331
+purchase_count_90d                0.385
+prior_std_purchase_value          0.388
+prior_purchase_count              0.395
+purchase_count_180d               0.395
+purchase_count_365d               0.420
+prior_max_purchase_value          0.472
+spend_90d                         0.490
+prior_total_spend                 0.515
+spend_180d                        0.556
+spend_365d                        0.584
+
+======================================================================
+10. random_noise vs the targets
+======================================================================
+Spearman with repeat_purchase_90d   -0.008
+Spearman with spend_next_90d         0.011
+mean when target = 0                -0.009
+mean when target = 1                -0.033
+
+======================================================================
+11. clientes.csv: categories and missing values
+======================================================================
+                     unique  missing (%)
+customer_id            1143          0.0
+country_or_region        11          0.0
+commercial_region        37         10.0
+island                   10         50.6
+municipality            183         13.9
+city                    417         47.8
+postal_area             271          6.2
+postal_code             828         14.9
+street                  511         52.3
+address                1120          0.5
+customer_type             0        100.0
+company_name           1141          0.0
+customer_since_year      12          0.0
