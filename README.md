@@ -2,6 +2,9 @@
 
 ETAI 2026/27 group project, NOVA IMS. For each purchase, we predict whether the customer will buy again within 90 days (classification) and how much they will spend in that period (regression).
 
+- Repository: https://github.com/ampmsg6/etai-2627-projeto
+- Kaggle team: ATI_Group_22
+
 ## Setup
 
 Tested with Python 3.13. Run all commands from the project root.
