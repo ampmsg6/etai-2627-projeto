@@ -87,7 +87,7 @@ Preprocessing variants (imputer, encoder, outlier clipping, anomaly score) are c
 
 **Experiments in `results/runs.csv`** (20 trials each, then `python compare.py`):
 - Models: `python main.py --task classification --model <name>` for `decision_tree`, `logistic_regression`, `adaboost`, `random_forest` and `xgboost`; `python main.py --task regression --model <name>` for `decision_tree`, `adaboost`, `random_forest` and `xgboost`. The regression options train on log(1 + spend) except the forest.
-- Forest on log(1 + spend): add `target_transform: log1p` to `options.regression.random_forest`, prefix its search space with `model__regressor__` and run `python main.py --task regression --model random_forest`.
+- Log vs raw spend: for the forest, add `target_transform: log1p` to `options.regression.random_forest` and prefix its search space with `model__regressor__`. For XGBoost, do the opposite (remove `target_transform` and the `regressor__` prefix). Then run `python main.py --task regression --model <name>`.
 - Preprocessing variants of the final forests: change one setting in `preprocessing` and run `python main.py`: `numeric_strategy` `knn` or `iterative`, `outliers.method: clip`, `anomaly.method` `isolation_forest` or `lof`, `encoder: target`.
 
 ### Final models and Kaggle
@@ -150,11 +150,11 @@ The full comparison is in `results/model_comparison.csv` (corrected paired t-tes
 
 Classification: Random Forest and XGBoost have no significant difference (p = 0.49). Only the decision tree is significantly worse.
 
-Regression: we compared the same Random Forest with and without log(1 + spend). Without log it was better in all 4 folds (RMSE 1916 vs 2091), but p = 0.052, so the difference is not significant. We kept the raw spend because it is simpler and had the lower RMSE. With log the model predicts lower values for customers who spend a lot, and those errors increase the RMSE. The decision tree is the only model significantly worse than the final forest, and the iterative imputer is the only preprocessing variant that is significantly worse.
+Regression: we tested the two best models with and without log(1 + spend). The log made both worse: Random Forest 1916 vs 2091 (better without log in all 4 folds, p = 0.052) and XGBoost 1950 vs 2143. With log the model predicts lower values for customers who spend a lot, and those errors increase the RMSE. Without log, Random Forest and XGBoost have no significant difference (p = 0.55), like in the classification. We kept the Random Forest because it had the lower RMSE and it is the same model as in the classification. The decision tree is the only model significantly worse than the final forest, and the iterative imputer is the only preprocessing variant that is significantly worse.
 
 ### Explainability
 
-Customers who bought many times in the last year are more likely to return. Customers with one purchase and long gaps are less likely. For the spend, the most important feature is the spend in the last year. Kernel SHAP and LIME agree on 4 or 5 of the top 5 features for each explained customer.
+Customers who bought many times in the last year are more likely to return. Customers with one purchase and long gaps are less likely. For the spend, the most important feature is the spend in the last year. Kernel SHAP and LIME agree on 3 to 5 of the top 5 features for each explained customer. The LIME local fit is good for the customers most likely to return (R² 0.61 and 0.66) but weak for the others (R² 0.12 to 0.25), so for those customers we trust Kernel SHAP more.
 
 ### Open-ended section results
 
