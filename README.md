@@ -49,11 +49,11 @@ The original CSV files (`train.csv`, `test.csv`, `clientes.csv`, `sample_submiss
 | `commercial_zone` | 21% of test rows have a zone never seen in train | One-hot ignores unseen categories; categories with fewer than 10 rows are grouped |
 | Monetary columns | Long right tails, but the rows break no rule | Kept; clipping at the 1st/99th percentile was tested and did not help |
 
-What the exploration showed:
-- 94.5% of the test rows come from customers already in train, and 80% of the train rows come from customers with 10 or more purchases, so the purchase history carries most of the signal.
-- Returning depends on frequency and rhythm, not on the current purchase: `purchase_count_365d` has a Spearman of 0.43 with the target and `prior_mean_gap_days` -0.41, while the amounts paid in the current purchase stay below 0.07.
-- The spend is right-skewed (skewness 2.74, mean 1877 vs median 967, maximum about 25 000); log1p brings it to -0.57, so the regressors were also tried on log(1 + spend).
-- The repeat rate changes from year to year (0.48 to 0.63) and the test set is later than train, so we validate on time-ordered folds.
+Main findings:
+- 94.5% of the test rows are from customers that also appear in train. 80% of the train rows are from customers with 10+ purchases, so the history columns are very important.
+- The variables most related to returning are the purchase frequency and the gaps between purchases (Spearman 0.43 for `purchase_count_365d`, -0.41 for `prior_mean_gap_days`). The amounts of the current purchase have almost no relation (below 0.07).
+- The spend is very skewed (skewness 2.74, mean 1877, median 967, max around 25 000). With log1p the skewness goes to -0.57, so we also tested the regression models on log(1 + spend).
+- The repeat rate is different every year (between 0.48 and 0.63) and the test set comes after the train set. This is why we use time-based validation.
 
 ## How to run
 
@@ -74,7 +74,7 @@ All settings are in `config.yaml`.
 
 ### Evaluating models
 
-`main.py` runs nested time-based cross-validation (Optuna tuning inside every fold), so the score is not biased by the tuning. Without options it evaluates the models in `models.classification` and `models.regression`. To try another model from `models.options`:
+`main.py` runs nested time-based cross-validation (Optuna tuning inside each fold), so the score is not biased by the tuning. Without options it evaluates the models in `models.classification` and `models.regression`. To try another model from `models.options`:
 
 ```bash
 python main.py --task classification --model xgboost
@@ -92,7 +92,7 @@ Preprocessing variants (imputer, encoder, outlier clipping, anomaly score) are c
 
 ### Final models and Kaggle
 
-The final models are Random Forests for both tasks (median imputation, one-hot encoding, no outlier clipping, no anomaly score), chosen because no other model or variant was significantly better. `train.py` tunes them on the folds, picks the F1 threshold and fits them on all of `train.csv`. `predict.py` writes `results/submission.csv` (`ID`, `repeat_purchase_90d`), the file submitted to Kaggle.
+The final models are Random Forests for both tasks (median imputation, one-hot encoding, no outlier clipping, no anomaly score). We chose them because no other model or variant was significantly better. `train.py` tunes them on the folds, picks the F1 threshold and fits them on all of `train.csv`. `predict.py` writes `results/submission.csv` (`ID`, `repeat_purchase_90d`), the file submitted to Kaggle.
 
 ### Predicting one purchase
 
@@ -105,11 +105,39 @@ The JSON holds one purchase with the columns of `test.csv`. For a new customer t
 
 ### Open-ended section
 
-`analysis.py` asks whether the commercial team can trust the predictions: stability of the scores over time, calibration of the probabilities (Brier score and reliability diagram) and an interval for the spend from the trees of the forest.
+`analysis.py` checks if the predictions can be trusted: stability of the scores over time, calibration of the probabilities (Brier score and reliability diagram) and an interval for the spend using the trees of the forest.
+
+## Modelling choices
+
+### Validation
+
+The test set comes after the train set, so we validate by time. The last 12 months are the holdout. The rows before that are split into 4 expanding folds of 6 months. The target looks 90 days ahead, so we leave out the 90 days before each validation fold. The tuning (Optuna, 20 trials) uses 3 inner time folds inside each outer fold (nested CV).
+
+### Metrics
+
+For classification we compare models with ROC-AUC because it does not depend on a threshold. After that, the threshold is tuned on the folds for F1, which is the Kaggle metric. For regression we use RMSE because big errors on customers who spend a lot matter more. We also report MAE and R². All models are compared with a dummy model.
+
+### Feature engineering
+
+The new features are in `add_features` (`src/preprocessing.py`). They only use the row itself, so they are known at the time of the purchase:
+- `is_first_purchase`, `customer_years`: new customers don't have history.
+- `purchases_per_year`, `overdue_ratio`: how often the customer buys and how late this purchase is compared to their usual gap.
+- `count_share_90d`, `spend_share_90d`: how much of the last year's purchases happened in the last 90 days.
+- `discount_rate`, `margin_rate`, `current_vs_mean`, `mean_value_365d`: this purchase compared to the customer's usual purchases.
+
+In the SHAP results, `purchases_per_year` is the 2nd most important feature for classification and `margin_rate` and `discount_rate` are in the top 8.
+
+### Feature selection
+
+`VoteSelector` (`src/models.py`) is a step of the pipeline, so it is fitted again on each training fold. Three models vote: a random forest and a gradient boosting model vote for features with importance above the mean, and an L1 model (logistic regression or Lasso) votes for features with non-zero weight. A feature is kept if it has at least `min_votes` votes. `min_votes` (1 to 3) is tuned together with the model.
+
+### Classification and regression together
+
+The spend is only predicted for purchases that the classifier predicts will return. The regression is trained only on customers who returned.
 
 ## Results
 
-All scores below come from the time-based validation; the holdout (last 12 months) was only used once, at the end.
+Scores from the time-based validation. The holdout (last 12 months) was only used at the end.
 
 | | Classification | Regression |
 |---|---|---|
@@ -118,16 +146,26 @@ All scores below come from the time-based validation; the holdout (last 12 month
 | Holdout | ROC-AUC 0.810, F1 0.788 | RMSE 1803, MAE 1092, R² 0.53 |
 | Kaggle (public F1) | 0.813 | |
 
-Random Forest and XGBoost are tied on the classification (corrected paired t-test, p = 0.49); only the decision tree is significantly worse. In the regression, the forest on the raw spend beat the same forest on log(1 + spend) in all 4 folds (RMSE 1916 vs 2091, p = 0.052, just above 0.05), so we kept the raw spend: log1p lowers the skewness, but it pulls the predictions towards the median and costs RMSE on the customers who spend the most. Among the models, only the decision tree is significantly worse than the final forest; among the preprocessing variants, only the iterative imputer is. The full comparison is in `results/model_comparison.csv`.
+The full comparison is in `results/model_comparison.csv` (corrected paired t-test).
 
-**What drives the predictions.** Customers who bought often in the last year return; customers with a single purchase and long gaps between purchases do not. The spend follows the spend of the last year. Kernel SHAP and LIME agree on 4 to 5 of the top 5 features of every explained customer.
+Classification: Random Forest and XGBoost have no significant difference (p = 0.49). Only the decision tree is significantly worse.
 
-**Can the commercial team trust it?** (`python analysis.py`)
-- The scores are stable over time: ROC-AUC between 0.78 and 0.81 in every period.
-- The probabilities can be read as percentages (Brier 0.18 to 0.19), but in recent periods they are a few points below the real repeat rate, which has been rising.
-- The interval between the 10th and 90th percentile of the trees covers only about 40% of the real spends, so it is not a prediction interval. Its width still ranks the predictions by reliability (Spearman 0.41 to 0.65 with the error).
+Regression: we compared the same Random Forest with and without log(1 + spend). Without log it was better in all 4 folds (RMSE 1916 vs 2091), but p = 0.052, so the difference is not significant. We kept the raw spend because it is simpler and had the lower RMSE. With log the model predicts lower values for customers who spend a lot, and those errors increase the RMSE. The decision tree is the only model significantly worse than the final forest, and the iterative imputer is the only preprocessing variant that is significantly worse.
 
-**How to use it.** Customers with a low probability of returning are the ones to target with incentives. Those predicted to return with a high spend are the ones to prioritise for retention. The threshold (0.381) was chosen for F1, so the tool flags more customers as returning than actually do; a team with a limited budget can rank by probability instead.
+### Explainability
+
+Customers who bought many times in the last year are more likely to return. Customers with one purchase and long gaps are less likely. For the spend, the most important feature is the spend in the last year. Kernel SHAP and LIME agree on 4 or 5 of the top 5 features for each explained customer.
+
+### Open-ended section results
+
+From `python analysis.py`:
+- The scores are stable over time (ROC-AUC between 0.78 and 0.81 in all periods).
+- The Brier score is 0.18 to 0.19. In the most recent periods the predicted probabilities are a bit lower than the real repeat rate, which has been going up.
+- The interval between the 10th and 90th percentile of the trees only covers about 40% of the real spends, so it does not work as a prediction interval. But wider intervals do have bigger errors (Spearman 0.41 to 0.65), so the width can be used to see which predictions are less reliable.
+
+### Business use
+
+Customers with a low probability of returning can be targeted with incentives. Customers predicted to return and spend a lot can be prioritised for retention. The threshold (0.381) was tuned for F1, so the model predicts more returns than there really are. If the budget is limited, the team can sort customers by probability instead.
 
 ## Project structure
 
